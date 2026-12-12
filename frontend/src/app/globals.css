@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-ground: #0e1116;
+  --bg-navy: #141a24;
+  --surface-warm: #f6f3ec;
+  --ink-primary: #f4f1ea;
+  --ink-muted: #9aa3b2;
+  --accent-amber: #c99a3b;
+  --status-danger: #c8524b;
+  --status-success: #4a8c6b;
+  --border-subtle: rgba(244, 241, 234, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  background-color: var(--bg-ground);
+  color: var(--ink-primary);
+}

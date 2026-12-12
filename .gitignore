@@ -1,0 +1,42 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+htmlcov/
+.coverage
+
+# Node / Frontend
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+frontend/coverage/
+npm-debug.log*
+
+# Local runtime data & traces (never commit session state)
+data/runtime/
+*.db
+*.db-wal
+*.db-shm
+logs/
+traces/
+quarantine/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

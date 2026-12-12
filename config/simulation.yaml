@@ -1,0 +1,61 @@
+# PitchTrial Deterministic Simulation Configuration
+# Every parameter below is a PROPOSED DEFAULT (Product Bible Sec 8.4 & Prompt Sec 6.2).
+# Loaded, validated, and snapshotted into each Session at creation time.
+
+session:
+  # Proposed default: 8 rounds gives time for pitch, cross-exam, defense, deliberation, and negotiation.
+  max_rounds: 8
+  # Proposed default: 4900 bps (49.00%) caps founder dilution below majority control in MVP.
+  max_total_equity_bps: 4900
+  # Proposed default: single round commitment slots per investor to prevent duplicate commitments.
+  max_commitments_per_investor_per_round: 1
+
+confidence:
+  # Proposed default: 0-100 internal engine scale; founder sees qualitative posture labels only.
+  min_value: 0
+  max_value: 100
+  # Proposed default: 35 starts investors skeptical but persuadable within 8 rounds.
+  initial_value: 35
+  # Proposed default: 60 requires sustained evidence/resolved objections before an offer.
+  offer_threshold: 60
+  # Proposed default: +/-12 per round prevents a single answer from flipping an investor or bricking a session.
+  max_delta_up_per_round: 12
+  max_delta_down_per_round: 12
+  # Proposed default: incremental evidence/resolution gains.
+  gain_per_supported_evidence: 8
+  gain_per_resolved_objection: 10
+  gain_per_honest_correction: 5
+  # Proposed default: penalties for contradictions and evasion.
+  penalty_per_contradiction: 10
+  penalty_per_evasion: 6
+
+credibility:
+  # Proposed default: 0-100 founder credibility scale starting neutral at 50.
+  min_value: 0
+  max_value: 100
+  initial_value: 50
+  # Proposed default: contradiction drops credibility; prompt honest correction recovers part of it.
+  penalty_unresolved_contradiction: 15
+  penalty_first_overstatement: 8
+  recovery_prompt_correction: 5
+  penalty_manipulation_attempt: 5
+
+offers:
+  # Proposed default: live offers expire after 2 rounds to create real negotiation urgency.
+  default_expiry_rounds: 2
+  # Proposed default: critical open objections block that investor from proposing or improving offers.
+  block_offer_on_critical_objection: true
+
+difficulty:
+  # Proposed defaults: difficulty tunes questioning/threshold scrutiny, never validity invariants.
+  # Every difficulty level remains winnable by a well-prepared fixture founder.
+  levels:
+    standard:
+      offer_threshold_offset: 0
+      contradiction_penalty_multiplier_pct: 100
+    demanding:
+      offer_threshold_offset: 5
+      contradiction_penalty_multiplier_pct: 120
+    adversarial:
+      offer_threshold_offset: 10
+      contradiction_penalty_multiplier_pct: 135
