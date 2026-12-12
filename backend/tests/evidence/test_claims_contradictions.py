@@ -1,4 +1,4 @@
-"""Stage 05 tests: claim normalization, contradiction detection, citations, scoped retrieval."""
+"""Tests for INR claim normalization, contradiction detection, citations, and scoped retrieval."""
 
 from __future__ import annotations
 

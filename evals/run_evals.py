@@ -1,4 +1,4 @@
-"""Stage 11 deterministic evaluation harness producing measured quality metrics."""
+"""Deterministic evaluation harness producing reproducible quality metrics."""
 
 from __future__ import annotations
 

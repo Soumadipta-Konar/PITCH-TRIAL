@@ -1,5 +1,4 @@
 # PitchTrial Deterministic Simulation Configuration
-# Every parameter below is a PROPOSED DEFAULT (Product Bible Sec 8.4 & Prompt Sec 6.2).
 # Loaded, validated, and snapshotted into each Session at creation time.
 
 session:

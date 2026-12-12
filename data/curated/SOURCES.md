@@ -6,5 +6,5 @@ are named. No proprietary, scraped, or copyrighted third-party datasets are redi
 
 | File | Scope | License / Provenance | Notes |
 |---|---|---|---|
-| `india_clinic_triage_landscape.md` | `curated_global` | Original fictional/illustrative fixture authored for PitchTrial (`2026-12-12`, CC0-1.0 within repo) | Mirrors Product Bible Section 13 fictional competitor & offline clinic context for deterministic RAG & contradiction testing. |
+| `india_clinic_triage_landscape.md` | `curated_global` | Fictional benchmark fixture authored for PitchTrial (`2026-12-12`, CC0-1.0) | Illustrative Indian clinic triage competitor & offline connectivity context. |
 | `unit_economics_benchmarks.md` | `curated_global` | Original educational reference authored for PitchTrial (`2026-12-12`, CC0-1.0 within repo) | Standard SaaS/B2B financial due-diligence sanity checks (CAC/LTV reconciliation, gross margin definitions). |

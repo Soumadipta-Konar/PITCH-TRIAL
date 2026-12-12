@@ -1,4 +1,4 @@
-"""Unit tests covering every hard invariant in Prompt Section 6.2."""
+"""Unit tests covering deterministic deal, budget, equity, and confidence invariants."""
 
 from __future__ import annotations
 

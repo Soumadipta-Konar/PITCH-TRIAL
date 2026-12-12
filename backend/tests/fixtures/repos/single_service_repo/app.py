@@ -1,4 +1,4 @@
-"""Fixture single-service application for Stage 06 static due diligence."""
+"""Fixture single-service application for static due-diligence tests."""
 
 import httpx
 

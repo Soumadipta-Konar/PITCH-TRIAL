@@ -1,6 +1,5 @@
 /**
- * PitchTrial editorial design tokens derived from Product Bible Section 12.1:
- * deep charcoal/navy grounds, warm off-white surfaces, restrained amber/gold accents.
+ * PitchTrial arena palette and simulation notice.
  */
 export const designTokens = {
   colors: {

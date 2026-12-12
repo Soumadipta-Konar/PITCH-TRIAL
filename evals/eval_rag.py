@@ -1,4 +1,4 @@
-"""Stage 05 offline retrieval evaluation (Recall@K & Precision@K on curated fixtures)."""
+"""Offline retrieval evaluation (Recall@K and Precision@K on curated fixtures)."""
 
 from __future__ import annotations
 

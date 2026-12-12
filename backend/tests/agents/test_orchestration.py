@@ -1,4 +1,4 @@
-"""Stage 04 tests: LangGraph orchestration, private-state isolation, restart persistence."""
+"""Tests for LangGraph orchestration, private-state isolation, and restart persistence."""
 
 from __future__ import annotations
 

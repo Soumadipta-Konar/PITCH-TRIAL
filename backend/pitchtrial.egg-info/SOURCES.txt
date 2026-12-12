@@ -1,9 +1,0 @@
-pyproject.toml
-pitchtrial/__init__.py
-pitchtrial/config.py
-pitchtrial/logging.py
-pitchtrial.egg-info/PKG-INFO
-pitchtrial.egg-info/SOURCES.txt
-pitchtrial.egg-info/dependency_links.txt
-pitchtrial.egg-info/requires.txt
-pitchtrial.egg-info/top_level.txt

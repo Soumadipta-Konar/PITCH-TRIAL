@@ -68,7 +68,7 @@ class EvidenceStore:
                         ),
                     )
             except Exception:
-                # Fallback gracefully to SQLite FTS5 lexical search (Stage 05 fallback).
+                # Fall back to SQLite FTS5 lexical search if Qdrant fails to initialize.
                 self._qdrant = None
 
     def _init_sqlite(self) -> None:

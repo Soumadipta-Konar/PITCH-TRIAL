@@ -1,4 +1,4 @@
-"""Stage 10 Security & Adversarial Evaluation Suite (Section 6.7)."""
+"""Security and adversarial evaluation suite covering injection, IDOR, and rate limiting."""
 
 from __future__ import annotations
 

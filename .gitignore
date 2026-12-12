@@ -5,10 +5,19 @@
 *.pem
 *.key
 
+# Internal guides, source docs & draft markdown
+docs/
+*.docx
+*.md
+!README.md
+!data/curated/*.md
+.secrets.baseline
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 .venv/
 venv/
 .pytest_cache/
@@ -24,6 +33,7 @@ frontend/.next/
 frontend/out/
 frontend/dist/
 frontend/coverage/
+*.tsbuildinfo
 npm-debug.log*
 
 # Local runtime data & traces (never commit session state)

@@ -1,4 +1,4 @@
-"""Stage 06 tests: quarantined static repo due diligence, secret blocking, fairness rule."""
+"""Tests for quarantined static repo due diligence, secret blocking, and fairness limits."""
 
 from __future__ import annotations
 

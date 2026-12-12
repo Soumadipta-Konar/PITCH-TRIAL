@@ -94,7 +94,7 @@ def run_aarogya_deal_script(
     difficulty: DifficultyLevel = DifficultyLevel.STANDARD,
     config_path: Path | None = None,
 ) -> tuple[SessionState, SessionState, list[EngineEvent]]:
-    """Run the Product Bible Section 13 fictional Aarogya Relay deal scenario."""
+    """Run the fictional Aarogya Relay multi-investor joint-offer deal scenario."""
     cfg = load_simulation_config(config_path)
     founder = FounderProfile(
         startup_name="Aarogya Relay (Fictional)",
