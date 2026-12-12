@@ -61,6 +61,7 @@ export default defineConfig({
       env: {
         ...process.env,
         PITCHTRIAL_OFFLINE_MODE: "true",
+        OLLAMA_MODEL: "",
         PITCHTRIAL_ENV: "test",
         PYTHONPATH: backendSrc,
       },

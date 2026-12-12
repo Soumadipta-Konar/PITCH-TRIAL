@@ -162,15 +162,16 @@ class ProviderRouter:
                     )
                 )
 
-        # Zero-cost local Ollama always available in chain when configured.
-        chain.append(
-            build_ollama_provider(
-                base_url=settings.ollama_base_url,
-                model_name=settings.ollama_model,
-                guard=active_guard,
-                transport=transport,
+        # Zero-cost local Ollama available when an Ollama model is configured.
+        if settings.ollama_model.strip():
+            chain.append(
+                build_ollama_provider(
+                    base_url=settings.ollama_base_url,
+                    model_name=settings.ollama_model,
+                    guard=active_guard,
+                    transport=transport,
+                )
             )
-        )
         return cls(
             chain,
             active_guard,
