@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Any, TypedDict, cast
 
@@ -614,17 +614,46 @@ class ArenaOrchestrator:
             budgeted_investors.append(iid)
             calls_used += 1
 
-        with ThreadPoolExecutor(max_workers=max(1, len(budgeted_investors))) as pool:
-            futures = [
-                pool.submit(self._invoke_single_investor, iid, state, gstate)
-                for iid in budgeted_investors
-            ]
-            for fut in futures:
-                iid, env, snippets, used = fut.result(timeout=self.caps.wall_clock_timeout_s)
-                proposed[iid] = env.model_dump(mode="json")
+        pool = ThreadPoolExecutor(max_workers=max(1, len(budgeted_investors)))
+        future_map = {
+            pool.submit(self._invoke_single_investor, iid, state, gstate): iid
+            for iid in budgeted_investors
+        }
+        elapsed_now = time.monotonic() - gstate["turn_started_monotonic"]
+        remaining = max(1.0, self.caps.wall_clock_timeout_s - elapsed_now)
+        done, not_done = wait(future_map.keys(), timeout=remaining)
+        for fut in done:
+            iid = future_map[fut]
+            try:
+                res_iid, env, snippets, used = fut.result()
+                proposed[res_iid] = env.model_dump(mode="json")
                 if snippets:
-                    retrieved[iid] = snippets
+                    retrieved[res_iid] = snippets
                 calls_used = max(calls_used, gstate["llm_calls_this_turn"] + used)
+            except Exception as exc:
+                logger.warning("Investor future failed (%s): %s", iid, type(exc).__name__)
+                proposed[iid] = InvestorTurnEnvelope(
+                    action=RequestClarificationAction(
+                        investor_id=iid,
+                        message="Provide verifiable metrics and documentation before we continue.",
+                        rationale="Safe degradation after investor invocation error.",
+                    ),
+                    inferred_notes=("Investor invocation degraded safely.",),
+                ).model_dump(mode="json")
+        if not_done:
+            caps_tripped.append("wall_clock_timeout_s")
+            for fut in not_done:
+                fut.cancel()
+                iid = future_map[fut]
+                proposed[iid] = InvestorTurnEnvelope(
+                    action=RequestClarificationAction(
+                        investor_id=iid,
+                        message="Time cap reached; please clarify your primary claim.",
+                        rationale="Safe degradation after wall_clock_timeout_s.",
+                    ),
+                    inferred_notes=("Wall-clock turn cap tripped.",),
+                ).model_dump(mode="json")
+        pool.shutdown(wait=False, cancel_futures=True)
 
         return {
             "proposed_envelopes": proposed,

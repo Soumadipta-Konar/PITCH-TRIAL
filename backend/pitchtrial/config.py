@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     pitchtrial_sqlite_path: Path = Field(default=Path("data/runtime/pitchtrial.db"))
     pitchtrial_checkpoint_db_path: Path = Field(default=Path("data/runtime/checkpoints.db"))
     pitchtrial_simulation_config_path: Path = Field(default=Path("config/simulation.yaml"))
+    pitchtrial_trace_path: Path = Field(default=Path("logs/traces.jsonl"))
     langgraph_strict_msgpack: bool = Field(default=True)
 
     # Credit budgets (0 = blocked until explicitly approved by human)
