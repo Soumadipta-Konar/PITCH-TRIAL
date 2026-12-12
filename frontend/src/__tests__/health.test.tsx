@@ -1,33 +1,22 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import HomePage from "../app/page";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { OnboardingForm } from "../components/OnboardingForm";
 
-describe("HomePage health smoke test", () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          status: "ok",
-          service: "pitchtrial-backend",
-          offline_mode: true,
-          simulation: true,
-        }),
-      }),
-    );
-  });
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+describe("OnboardingForm component smoke test", () => {
+  it("renders onboarding fields and live implied post-money valuation", () => {
+    render(<OnboardingForm />);
+    expect(screen.getByText("Enter the Investment Arena")).toBeTruthy();
+    expect(screen.getByLabelText("Startup Name")).toBeTruthy();
+    // Default 1.5Cr for 800 bps (8%) -> implied ₹18.75 Cr
+    expect(screen.getByText(/18\.75 Cr/)).toBeTruthy();
 
-  it("renders PitchTrial heading and backend health status", async () => {
-    render(<HomePage />);
-    expect(screen.getByText("PitchTrial Investment Arena")).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.getByText("pitchtrial-backend")).toBeTruthy();
-    });
+    const toggle = screen.getByText("What do bps & valuation mean?");
+    fireEvent.click(toggle);
+    expect(screen.getByText(/Basis Points \(bps\):/)).toBeTruthy();
   });
 });

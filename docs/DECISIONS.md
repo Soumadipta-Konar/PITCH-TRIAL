@@ -70,3 +70,12 @@ This document records Architecture Decision Records (ADRs) and open contradictio
 - **Decision:** **Option A** selected by product owner: maintain this repository (`Pitchtrial`, started `2026-12-12`) as the HackOdisha 6.0 implementation; build a separate clean-room codebase inside the `2026-12-20` 12-hour offline JU Hack Sangram window sharing only product/design docs and permitted open-source dependencies.
 - **Alternatives:** Reference prototype only (Option B) or single-event submission (Option C).
 - **Consequences:** Full provenance is preserved truthfully; no git history rewriting.
+
+
+### ADR-007: Defer Neo4j Market Knowledge Graph
+- **Date:** 2026-12-12
+- **Status:** Accepted
+- **Context:** Section 6.6 specifies building a market knowledge graph (and Neo4j Community Edition) only if Stage 05 evidence retrieval leaves a demonstrable multi-hop gap.
+- **Decision:** Defer Neo4j Community Edition for the MVP. Stage 05 hybrid retrieval (`EvidenceStore`: SQLite FTS5 + Qdrant local) achieved `Recall@2 = 1.0`, `Precision@2 = 0.875` on curated market & financial fixtures without requiring Docker (which is stopped on the host).
+- **Alternatives:** Running Neo4j Community via Docker.
+- **Consequences:** Lower RAM/startup footprint and simpler local setup; revisit only when multi-hop investor-to-competitor graph datasets are added post-MVP.

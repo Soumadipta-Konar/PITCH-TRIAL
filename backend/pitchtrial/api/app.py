@@ -1,4 +1,4 @@
-"""FastAPI application factory with security headers, CORS, and health endpoints."""
+"""FastAPI application factory with security headers, CORS, and session routes."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from pitchtrial.api.sessions import SessionService, build_session_router
 from pitchtrial.config import Settings, get_settings
+from pitchtrial.llm.router import ProviderRouter
 from pitchtrial.logging import configure_logging
 
 
@@ -33,7 +35,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    router: ProviderRouter | None = None,
+    enable_qdrant: bool = True,
+) -> FastAPI:
     """Construct and configure the FastAPI application."""
     cfg = settings or get_settings()
     configure_logging(level=cfg.pitchtrial_log_level, extra_secrets=cfg.secret_values())
@@ -50,8 +57,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=cfg.pitchtrial_cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization", "X-Correlation-ID", "Last-Event-ID"],
+        allow_headers=[
+            "Content-Type",
+            "Authorization",
+            "X-Correlation-ID",
+            "X-Session-Token",
+            "Last-Event-ID",
+        ],
     )
+
+    session_service = SessionService(cfg, router=router, enable_qdrant=enable_qdrant)
+    app.state.session_service = session_service
+    app.include_router(build_session_router(session_service))
 
     @app.get("/health")
     def health() -> dict[str, object]:

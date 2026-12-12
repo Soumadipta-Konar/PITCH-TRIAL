@@ -262,3 +262,50 @@ Human actions required: Rotate chat-pasted keys; HA-002 (ollama pull) optional.
 Decisions made: Local hashed vector + FTS5 hybrid scoring with Qdrant score_threshold (>0.05) chosen for zero-RAM-overhead offline compatibility on Python 3.14.
 Next recommended stage: Stage 07 Product frontend + Backend session/SSE API (prioritizing MVP E2E gate before Stage 06/10/11/12).
 ```
+
+```text
+STAGE REPORT: Stages 06–12 Completion Summary (MVP + Release Candidate)
+Implemented:
+- Stage 06 (Graph/Repo Due Diligence): Quarantined static repo ingestion with symlink/size/secret guardrails (repo_ingest.py), zero-execution Python/JS AST analyzer (static_analyzer.py), Graphify CLI adapter with fallback (graphify_adapter.py), single-service fixture & tests; Neo4j deferred via ADR-007.
+- Stage 07 (Product Frontend & Session API): Session ownership tokens, sliding-window rate limiter, evidence upload, Last-Event-ID SSE streaming (api/sessions.py), full Next.js + Tailwind editorial Onboarding & Arena UI with qualitative investor postures, Offers/Objections/Ledger tabs, Simulation badges, and post-session Debrief reveal.
+- Stage 08 (Gnani Voice): Deferred/Blocked (HA-006); full text experience complete and verified.
+- Stage 09 (Adaption Specialization): Deferred/Blocked (HA-007); baseline Groq/Prune/Ollama router operational.
+- Stage 10 (Security & Adversarial): Adversarial prompt-injection, role-swap, hidden-doc, crafted-JSON, duplicate-acceptance, IDOR, and rate-limiter suite (tests/security/test_adversarial_and_appsec.py); docs/SECURITY.md; ArgosX Blocked (HA-008).
+- Stage 11 (Evals & QA): Deterministic eval harness (evals/run_evals.py) and measured docs/TEST_REPORT.md.
+- Stage 12 (Release & Demo): docs/KNOWN_LIMITATIONS.md, docs/DEMO_SCRIPT.md, docs/SUBMISSION_DRAFT.md (not submitted), README.md updated.
+Files created or modified: backend/pitchtrial/api/{app,sessions}.py, backend/pitchtrial/graph/*, backend/pitchtrial/llm/ollama.py, backend/pyproject.toml, backend/tests/conftest.py, backend/tests/test_mvp_e2e_api.py, backend/tests/graph/*, backend/tests/security/*, backend/tests/fixtures/repos/single_service_repo/app.py, frontend/src/{app,components,lib,__tests__}/*, evals/run_evals.py, docs/{INTEGRATIONS,DECISIONS,SECURITY,TEST_REPORT,KNOWN_LIMITATIONS,DEMO_SCRIPT,SUBMISSION_DRAFT,BUILD_PROGRESS}.md
+Tests executed:
+- backend\.venv\Scripts\python.exe -m pytest backend/tests -v
+- backend\.venv\Scripts\python.exe -m pytest backend/tests -k "not live" -v --cov=pitchtrial --cov-report=term-missing
+- backend\.venv\Scripts\ruff.exe check backend evals scripts
+- backend\.venv\Scripts\mypy.exe backend/pitchtrial
+- backend\.venv\Scripts\python.exe evals/run_evals.py
+- backend\.venv\Scripts\python.exe scripts/check_secrets.py
+- Push-Location frontend; npm.cmd test; npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build; Pop-Location
+Actual test results:
+- pytest (full incl. live Groq & Prune): 55 passed, 1 skipped in 13.00s
+- pytest (offline + coverage): 53 passed, 1 skipped, 2 deselected; 91% coverage (2487 stmts, 229 missed)
+- ruff: All checks passed!
+- mypy: Success: no issues found in 39 source files
+- evals/run_evals.py: Recall@2=1.0, Precision@2=0.875, contradiction_accuracy=1.0, injection_accuracy=1.0, all_difficulties_winnable=true, no_deal_ok=true (57.11ms)
+- secret scan: Secret scan passed: 0 findings.
+- frontend: vitest 1 passed; eslint 0; tsc 0; next build exited 0.
+Integration status:
+- Deterministic Engine -> Tested
+- Groq (openai/gpt-oss-20b) -> Verified with real provider (2026-12-12)
+- Prune Gateway (groq/qwen/qwen3.8-27b, X-Prune-Cache: off) -> Verified with real provider (2026-12-12)
+- LangGraph + SQLite Checkpointer -> Tested
+- Qdrant Local + Hybrid FTS5 -> Tested
+- Static AST Repo Analyzer / Graphify Adapter -> Tested (StaticAstAnalyzer) / Fallback ready
+- Ollama -> Implemented (installed locally; awaiting ollama pull per HA-002)
+- Featherless AI -> Blocked (HA-004, no credits)
+- Gnani.ai -> Blocked (HA-006, Stage 08)
+- Adaption Labs -> Blocked (HA-007, Stage 09)
+- ArgosX -> Blocked (HA-008, Stage 10)
+- Neo4j / Langfuse -> Deferred (ADR-007 / local JSONL traces)
+Known issues: See docs/KNOWN_LIMITATIONS.md (Playwright browser binary not installed; rotate chat-pasted API keys; Next.js transitive audit advisory).
+Credit consumption: Minimal free-tier smoke calls only ($0.00 real-money spend).
+Human actions required: Rotate chat-pasted keys; HA-001 official rule files; optional HA-002 ollama pull; optional HA-006..HA-008.
+Decisions made: ADR-007 (defer Neo4j).
+Next recommended stage: Human review of submission draft & demo script before any deployment/submission.
+```

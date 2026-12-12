@@ -13,7 +13,7 @@ def build_ollama_provider(
     base_url: str,
     model_name: str,
     guard: CreditGuard,
-    timeout_seconds: float = 30.0,
+    timeout_seconds: float = 12.0,
     transport: httpx.BaseTransport | None = None,
 ) -> OpenAICompatProvider:
     """Create an OpenAI-compatible client targeting a local Ollama daemon."""
@@ -24,7 +24,7 @@ def build_ollama_provider(
         model_name=model_name,
         guard=guard,
         timeout_seconds=timeout_seconds,
-        max_retries=1,
+        max_retries=0,
         is_prune_gateway=False,
         transport=transport,
     )

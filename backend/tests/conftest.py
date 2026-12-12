@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -23,7 +24,9 @@ def test_settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture()
-def client(test_settings: Settings) -> TestClient:
+def client(test_settings: Settings) -> Iterator[TestClient]:
     """Return FastAPI TestClient using isolated test settings."""
-    app = create_app(settings=test_settings)
-    return TestClient(app)
+    app = create_app(settings=test_settings, enable_qdrant=False)
+    with TestClient(app) as tc:
+        yield tc
+    app.state.session_service.close()
