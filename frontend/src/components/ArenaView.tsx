@@ -737,7 +737,7 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
             {session.debrief.investor_outcomes.map((out) => (
               <div
                 key={out.investor_id}
-                className="rounded-lg border border-[#171A21]/15 bg-white/70 p-4 text-xs"
+                className="min-w-0 rounded-lg border border-[#171A21]/15 bg-white/70 p-4 text-xs"
               >
                 <p className="font-editorial text-base font-semibold">{out.name}</p>
                 <p className="font-mono text-[11px] text-[#8B6216]">{out.role}</p>

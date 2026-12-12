@@ -33,6 +33,9 @@ frontend/.next/
 frontend/out/
 frontend/dist/
 frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+playwright/.cache/
 *.tsbuildinfo
 npm-debug.log*
 

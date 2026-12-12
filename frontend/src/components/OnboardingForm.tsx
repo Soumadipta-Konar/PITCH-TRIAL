@@ -145,7 +145,7 @@ export function OnboardingForm() {
             id="fundingAsk"
             type="number"
             min={10000}
-            step={50000}
+            step={1}
             required
             value={fundingAskInr}
             onChange={(e) => setFundingAskInr(Number(e.target.value))}
