@@ -57,3 +57,8 @@ Pop-Location
 # Secret scan
 backend\.venv\Scripts\python.exe scripts/check_secrets.py
 ```
+
+## CI/CD Workflows
+
+- **CI (`.github/workflows/ci.yml`)**: Runs on every push and pull request to `main` — secret scan, `ruff`, `mypy`, offline `pytest` suite with coverage, deterministic `simulate.py` + `evals/run_evals.py`, and frontend `eslint`, `tsc`, `vitest`, and `next build`.
+- **CD (`.github/workflows/cd.yml`)**: Runs on `v*` tags or manual `workflow_dispatch` — re-runs CI, builds backend wheel + Next.js bundle with `SHA256SUMS.txt`, uploads verified artifacts, and gates `deploy-production` behind `vars.ENABLE_DEPLOY == 'true'` and GitHub `production` environment approval.
