@@ -58,6 +58,7 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   const [speaking, setSpeaking] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const dictationRef = useRef<DictationHandle | null>(null);
+  const dictationBaseRef = useRef<string>("");
   const spokenMessageCountRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -123,18 +124,26 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
     }
     const prevCount = spokenMessageCountRef.current;
     if (session.messages.length > prevCount && voiceEnabled) {
-      const incoming = session.messages.slice(prevCount);
+      const incoming = session.messages.slice(prevCount).filter((m) => m.speaker !== "founder");
+      if (incoming.length > 0) {
+        stopSpeaking();
+      }
       for (const msg of incoming) {
-        if (msg.speaker !== "founder") {
-          speakInvestorMessage(msg.message, msg.investor_id ?? msg.speaker, {
-            onStart: () => setSpeaking(true),
-            onEnd: () => setSpeaking(false),
-            onError: (reason) => {
+        speakInvestorMessage(msg.message, msg.investor_id ?? msg.speaker, {
+          onStart: () => setSpeaking(true),
+          onEnd: () => {
+            if (
+              typeof window === "undefined" ||
+              (!window.speechSynthesis?.speaking && !window.speechSynthesis?.pending)
+            ) {
               setSpeaking(false);
-              setVoiceNotice(reason);
-            },
-          });
-        }
+            }
+          },
+          onError: (reason) => {
+            setSpeaking(false);
+            setVoiceNotice(reason);
+          },
+        });
       }
     }
     spokenMessageCountRef.current = session.messages.length;
@@ -174,9 +183,11 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
       return;
     }
     setVoiceNotice(null);
+    dictationBaseRef.current = message.trimEnd();
     const handle = startDictation({
-      onTranscript: (transcript) => {
-        setMessage((prev) => (prev.trim() ? `${prev.trimEnd()} ${transcript}` : transcript));
+      onSessionChange: (sessionTranscript) => {
+        const base = dictationBaseRef.current;
+        setMessage(base ? `${base} ${sessionTranscript}` : sessionTranscript);
       },
       onError: (msg) => {
         setVoiceNotice(msg);
@@ -202,6 +213,12 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   async function handleSendTurn(e: React.FormEvent) {
     e.preventDefault();
     if (!session || !token || !message.trim()) return;
+    dictationRef.current?.stop();
+    dictationRef.current = null;
+    dictationBaseRef.current = "";
+    setListening(false);
+    stopSpeaking();
+    setSpeaking(false);
     setBusy(true);
     setError(null);
     const kind = session.messages.length === 0 ? "pitch" : "defense";

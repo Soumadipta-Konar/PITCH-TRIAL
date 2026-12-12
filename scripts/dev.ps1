@@ -4,7 +4,7 @@ Write-Host "Starting PitchTrial backend and frontend..." -ForegroundColor Cyan
 
 $backend = Start-Process -FilePath "$root\backend\.venv\Scripts\uvicorn.exe" `
   -ArgumentList "pitchtrial.api.app:app", "--reload", "--port", "8000" `
-  -WorkingDirectory "$root\backend" -PassThru
+  -WorkingDirectory $root -PassThru
 
 $frontend = Start-Process -FilePath "npm.cmd" `
   -ArgumentList "run", "dev" `

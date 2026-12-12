@@ -167,7 +167,8 @@ export function speakInvestorMessage(
 }
 
 export interface DictationCallbacks {
-  onTranscript: (transcript: string) => void;
+  onTranscript?: (transcript: string) => void;
+  onSessionChange?: (fullSessionTranscript: string) => void;
   onError: (message: string, code?: string) => void;
   onEnd?: () => void;
   lang?: string;
@@ -207,21 +208,45 @@ export function startDictation(callbacks: DictationCallbacks): DictationHandle |
 
   const recognition = new RecognitionCtor();
   recognition.lang = callbacks.lang ?? "en-IN";
-  recognition.interimResults = false;
-  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.continuous = true;
+
+  let lastEmittedFinalCount = 0;
 
   recognition.onresult = (event) => {
-    const parts: string[] = [];
+    const finalParts: string[] = [];
+    const interimParts: string[] = [];
+    let prevFinal = "";
+
     for (let i = 0; i < event.results.length; i += 1) {
       const item = event.results[i];
       const text = item?.[0]?.transcript?.trim();
-      if (text) {
-        parts.push(text);
+      if (!text) continue;
+      if (item.isFinal === false) {
+        interimParts.push(text);
+      } else {
+        if (text.toLowerCase() === prevFinal.toLowerCase()) {
+          continue;
+        }
+        prevFinal = text;
+        finalParts.push(text);
       }
     }
-    const combined = parts.join(" ").trim();
-    if (combined) {
-      callbacks.onTranscript(combined);
+
+    const combinedFinal = finalParts.join(" ").trim();
+    const combinedInterim = interimParts.join(" ").trim();
+    const sessionTranscript = [combinedFinal, combinedInterim].filter(Boolean).join(" ").trim();
+
+    if (sessionTranscript) {
+      callbacks.onSessionChange?.(sessionTranscript);
+    }
+
+    if (finalParts.length > lastEmittedFinalCount && callbacks.onTranscript) {
+      const delta = finalParts.slice(lastEmittedFinalCount).join(" ").trim();
+      lastEmittedFinalCount = finalParts.length;
+      if (delta) {
+        callbacks.onTranscript(delta);
+      }
     }
   };
 

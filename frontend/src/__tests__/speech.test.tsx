@@ -274,4 +274,82 @@ describe("ArenaView optional Browser Voice UI integration", () => {
     fireEvent.click(stopBtn);
     expect(cancelMock).toHaveBeenCalled();
   });
+
+  it("does not double progressive SpeechRecognition interim/final transcripts", async () => {
+    const fakeRec: SpeechRecognitionInstance = {
+      lang: "",
+      interimResults: true,
+      continuous: true,
+      onresult: null,
+      onerror: null,
+      onend: null,
+      start: vi.fn(),
+      stop: vi.fn(),
+    };
+    class ProgressiveRecognition implements SpeechRecognitionInstance {
+      lang = "";
+      interimResults = true;
+      continuous = true;
+      get onresult() {
+        return fakeRec.onresult;
+      }
+      set onresult(fn) {
+        fakeRec.onresult = fn;
+      }
+      get onerror() {
+        return fakeRec.onerror;
+      }
+      set onerror(fn) {
+        fakeRec.onerror = fn;
+      }
+      get onend() {
+        return fakeRec.onend;
+      }
+      set onend(fn) {
+        fakeRec.onend = fn;
+      }
+      start = () => fakeRec.start();
+      stop = () => fakeRec.stop();
+    }
+    Object.defineProperty(window, "SpeechRecognition", {
+      configurable: true,
+      value: ProgressiveRecognition,
+    });
+    class FakeEventSource {
+      onopen: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      addEventListener = vi.fn();
+      close = vi.fn();
+    }
+    Object.defineProperty(window, "EventSource", {
+      configurable: true,
+      value: FakeEventSource,
+    });
+
+    sessionStorage.setItem("pitchtrial_token_sess_voice_test", "tok_test_123");
+    render(<ArenaView sessionId="sess_voice_test" />);
+
+    const toggleBtn = await screen.findByRole("button", { name: /Voice Mode \(Browser\): Off/i });
+    fireEvent.click(toggleBtn);
+
+    const textarea = screen.getByPlaceholderText(/Deliver your opening pitch/i) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "Intro:" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /Dictate Pitch/i }));
+
+    // Simulate Chrome firing progressive cumulative interim + final events
+    fakeRec.onresult?.({
+      results: [{ 0: { transcript: "Uh" }, isFinal: false, length: 1 }],
+    });
+    fakeRec.onresult?.({
+      results: [{ 0: { transcript: "Uh so" }, isFinal: false, length: 1 }],
+    });
+    fakeRec.onresult?.({
+      results: [{ 0: { transcript: "Uh so I have seen" }, isFinal: true, length: 1 }],
+    });
+
+    await waitFor(() => {
+      expect(textarea.value).toBe("Intro: Uh so I have seen");
+    });
+  });
 });
