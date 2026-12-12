@@ -7,6 +7,7 @@ import hashlib
 import json
 import secrets
 import sqlite3
+import threading
 import time
 from collections import defaultdict, deque
 from collections.abc import AsyncIterator
@@ -28,6 +29,13 @@ from pitchtrial.engine import (
 from pitchtrial.engine.events import AttachEvidenceAction
 from pitchtrial.engine.state_machine import apply
 from pitchtrial.evidence import EvidenceStore, UnsafeUploadError, chunk_document
+from pitchtrial.evidence.citations import StoredPassage
+from pitchtrial.evidence.ingest import DocumentChunk
+from pitchtrial.graph import (
+    GraphifyAdapter,
+    RepoSecurityError,
+    ingest_local_repo_to_quarantine,
+)
 from pitchtrial.llm.guard import CreditGuard
 from pitchtrial.llm.router import ProviderRouter
 
@@ -59,6 +67,10 @@ class FounderTurnRequest(BaseModel):
     counter_equity_bps: int | None = Field(default=None, ge=1, le=9999)
     supplied_evidence_ids: list[str] = Field(default_factory=list, max_length=10)
     correct_claim_id: str | None = Field(default=None, max_length=64)
+
+
+class RepoAuditRequest(BaseModel):
+    repo_path: str | None = Field(default=None, max_length=300)
 
 
 class SlidingWindowRateLimiter:
@@ -99,8 +111,10 @@ class SessionService:
             db_path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._db_lock = threading.Lock()
         if str(db_path) != ":memory:":
-            self._conn.execute("PRAGMA journal_mode=WAL;")
+            with self._db_lock:
+                self._conn.execute("PRAGMA journal_mode=WAL;")
         self._init_tables()
 
         ev_path = db_path.parent / "evidence.db" if str(db_path) != ":memory:" else ":memory:"
@@ -132,28 +146,29 @@ class SessionService:
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=120, window_seconds=60.0)
 
     def _init_tables(self) -> None:
-        self._conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS session_owners (
-                session_id TEXT PRIMARY KEY,
-                token_hash TEXT NOT NULL,
-                include_predatory INTEGER NOT NULL DEFAULT 0,
-                created_at REAL NOT NULL
+        with self._db_lock:
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS session_owners (
+                    session_id TEXT PRIMARY KEY,
+                    token_hash TEXT NOT NULL,
+                    include_predatory INTEGER NOT NULL DEFAULT 0,
+                    created_at REAL NOT NULL
+                )
+                """
             )
-            """
-        )
-        self._conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS sse_events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                session_id TEXT NOT NULL,
-                event_name TEXT NOT NULL,
-                payload_json TEXT NOT NULL,
-                created_at REAL NOT NULL
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sse_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id TEXT NOT NULL,
+                    event_name TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at REAL NOT NULL
+                )
+                """
             )
-            """
-        )
-        self._conn.commit()
+            self._conn.commit()
 
     @staticmethod
     def _hash_token(token: str) -> str:
@@ -163,10 +178,11 @@ class SessionService:
         return self.orchestrator_predatory if include_predatory else self.orchestrator_standard
 
     def _verify_owner(self, session_id: str, token: str | None) -> bool:
-        row = self._conn.execute(
-            "SELECT token_hash, include_predatory FROM session_owners WHERE session_id = ?",
-            (session_id,),
-        ).fetchone()
+        with self._db_lock:
+            row = self._conn.execute(
+                "SELECT token_hash, include_predatory FROM session_owners WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
         if row is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found.")
         if not token or not secrets.compare_digest(
@@ -179,20 +195,22 @@ class SessionService:
         return bool(row["include_predatory"])
 
     def _emit_sse(self, session_id: str, event_name: str, payload: dict[str, Any]) -> int:
-        cur = self._conn.execute(
-            "INSERT INTO sse_events (session_id, event_name, payload_json, created_at) "
-            "VALUES (?, ?, ?, ?)",
-            (session_id, event_name, json.dumps(payload), time.time()),
-        )
-        self._conn.commit()
-        return int(cur.lastrowid or 0)
+        with self._db_lock:
+            cur = self._conn.execute(
+                "INSERT INTO sse_events (session_id, event_name, payload_json, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (session_id, event_name, json.dumps(payload), time.time()),
+            )
+            self._conn.commit()
+            return int(cur.lastrowid or 0)
 
     def list_sse_since(self, session_id: str, last_event_id: int) -> list[dict[str, Any]]:
-        rows = self._conn.execute(
-            "SELECT id, event_name, payload_json FROM sse_events "
-            "WHERE session_id = ? AND id > ? ORDER BY id ASC",
-            (session_id, last_event_id),
-        ).fetchall()
+        with self._db_lock:
+            rows = self._conn.execute(
+                "SELECT id, event_name, payload_json FROM sse_events "
+                "WHERE session_id = ? AND id > ? ORDER BY id ASC",
+                (session_id, last_event_id),
+            ).fetchall()
         return [
             {
                 "id": int(r["id"]),
@@ -222,12 +240,14 @@ class SessionService:
             difficulty=req.difficulty,
             seed=req.seed,
         )
-        self._conn.execute(
-            "INSERT INTO session_owners (session_id, token_hash, include_predatory, created_at) "
-            "VALUES (?, ?, ?, ?)",
-            (session_id, self._hash_token(token), int(include_pred), time.time()),
-        )
-        self._conn.commit()
+        with self._db_lock:
+            self._conn.execute(
+                "INSERT INTO session_owners "
+                "(session_id, token_hash, include_predatory, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (session_id, self._hash_token(token), int(include_pred), time.time()),
+            )
+            self._conn.commit()
         self._emit_sse(session_id, "session_created", {"session": snapshot})
         return {
             "session_id": session_id,
@@ -327,11 +347,126 @@ class SessionService:
         )
         return {"evidence_ids": attached_ids, "session": snapshot}
 
+    def _resolve_authorized_repo_dir(self, raw_ref: str) -> tuple[Path, str]:
+        ref = raw_ref.strip()
+        if not ref:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No authorized repository reference configured for this session.",
+            )
+        if ref.startswith(("http://", "https://", "git@", "ssh://")):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Remote git URLs are blocked in local static audit mode; supply a path "
+                    "inside the configured audit root or 'fixture://single_service_repo'."
+                ),
+            )
+        audit_root = self.settings.pitchtrial_repo_audit_root.resolve()
+        if ref.startswith("fixture://"):
+            rel_name = ref[len("fixture://") :].lstrip("/")
+            candidate = (audit_root / rel_name).resolve()
+        else:
+            raw_path = Path(ref)
+            if raw_path.is_absolute():
+                candidate = raw_path.resolve()
+            else:
+                cwd_candidate = (Path.cwd() / raw_path).resolve()
+                candidate = (
+                    cwd_candidate
+                    if cwd_candidate.is_relative_to(audit_root)
+                    else (audit_root / raw_path).resolve()
+                )
+        if not candidate.is_relative_to(audit_root):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Repository path is outside the allowed static audit root.",
+            )
+        if not candidate.exists() or not candidate.is_dir():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Authorized repository directory does not exist: {ref}",
+            )
+        return candidate, ref
+
+    def audit_repo(
+        self, session_id: str, token: str | None, repo_path: str | None = None
+    ) -> dict[str, Any]:
+        include_pred = self._verify_owner(session_id, token)
+        orch = self._get_orchestrator(include_pred)
+        cfg = {"configurable": {"thread_id": session_id}}
+        gs = orch.graph.get_state(cfg)
+        from pitchtrial.engine.models import SessionState
+
+        state = SessionState.model_validate(gs.values["session_state_json"])
+        events_json = list(gs.values["events_json"])
+
+        target_ref = repo_path if repo_path is not None else (state.founder.authorized_repo or "")
+        repo_dir, display_ref = self._resolve_authorized_repo_dir(target_ref)
+        quarantine_root = self.settings.pitchtrial_sqlite_path.parent / "quarantine"
+        try:
+            q_dir, attestation, _ = ingest_local_repo_to_quarantine(
+                repo_dir,
+                quarantine_root,
+                authorized_by=f"session:{session_id}",
+                repo_reference=display_ref,
+                block_on_secrets=True,
+            )
+        except RepoSecurityError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+            ) from exc
+
+        finding = GraphifyAdapter().analyze(q_dir, attestation)
+        chunk = DocumentChunk(
+            evidence=finding.evidence,
+            passage=StoredPassage(
+                evidence_id=finding.evidence.id,
+                scope_id=session_id,
+                source_reference=finding.evidence.source_reference,
+                excerpt_locator=finding.evidence.excerpt_locator,
+                text=" ".join((*finding.confirmed_findings, *finding.uncertain_inferences)),
+                provenance_hash=finding.evidence.provenance_hash,
+                reliability_class=str(finding.evidence.reliability_class),
+            ),
+        )
+        self.evidence_store.add_chunks([chunk])
+
+        res = apply(
+            state,
+            AttachEvidenceAction(
+                evidence=finding.evidence,
+                target_claim_id=None,
+                support_kind="inconclusive",
+            ),
+        )
+        if res.accepted:
+            state = res.state
+            events_json.extend(ev.model_dump(mode="json") for ev in res.events)
+            orch.graph.update_state(
+                cfg,
+                {"session_state_json": state.model_dump(mode="json"), "events_json": events_json},
+            )
+
+        snapshot = orch.get_public_snapshot(session_id)
+        payload: dict[str, Any] = {
+            "confirmed_findings": list(finding.confirmed_findings),
+            "uncertain_inferences": list(finding.uncertain_inferences),
+            "services_count": finding.services_count,
+            "imports": list(finding.imports),
+            "routes": list(finding.routes),
+            "evidence": finding.evidence.model_dump(mode="json"),
+            "session": snapshot,
+        }
+        self._emit_sse(session_id, "repo_audited", payload)
+        return payload
+
     def close(self) -> None:
         self.orchestrator_standard.close()
         self.orchestrator_predatory.close()
         self.evidence_store.close()
-        self._conn.close()
+        with self._db_lock:
+            self._conn.close()
 
 
 def build_session_router(service: SessionService) -> APIRouter:
@@ -401,6 +536,21 @@ def build_session_router(service: SessionService) -> APIRouter:
             filename=file.filename or "upload.txt",
             content=content,
             target_claim_id=target_claim_id,
+        )
+
+    @router.post("/sessions/{session_id}/repo-audit")
+    def repo_audit_route(
+        session_id: str,
+        request: Request,
+        body: RepoAuditRequest | None = None,
+        x_session_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        client_ip = request.client.host if request.client else "unknown"
+        service.rate_limiter.check(f"audit:{session_id}:{client_ip}")
+        return service.audit_repo(
+            session_id,
+            x_session_token,
+            repo_path=body.repo_path if body else None,
         )
 
     @router.get("/sessions/{session_id}/stream")

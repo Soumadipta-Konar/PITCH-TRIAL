@@ -1,4 +1,4 @@
-import type { DifficultyLevel, SessionSnapshot } from "./types";
+import type { DifficultyLevel, RepoAuditResult, SessionSnapshot } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -114,6 +114,25 @@ export async function uploadEvidenceFile(
     },
   );
   return parseJsonOrThrow<{ evidence_ids: string[]; session: SessionSnapshot }>(res);
+}
+
+export async function runRepoAudit(
+  sessionId: string,
+  token: string,
+  repoPath?: string,
+): Promise<RepoAuditResult> {
+  const res = await fetch(
+    `${API_BASE}/api/sessions/${encodeURIComponent(sessionId)}/repo-audit`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Session-Token": token,
+      },
+      body: JSON.stringify(repoPath ? { repo_path: repoPath } : {}),
+    },
+  );
+  return parseJsonOrThrow<RepoAuditResult>(res);
 }
 
 export function buildStreamUrl(sessionId: string, token: string, lastEventId = 0): string {

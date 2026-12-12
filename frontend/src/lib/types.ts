@@ -166,6 +166,16 @@ export interface SessionSnapshot {
   debrief?: DebriefReport | null;
 }
 
+export interface RepoAuditResult {
+  confirmed_findings: string[];
+  uncertain_inferences: string[];
+  services_count: number;
+  imports: string[];
+  routes: string[];
+  evidence: EvidenceRecord;
+  session: SessionSnapshot;
+}
+
 export function formatInr(amountInr: number): string {
   if (amountInr >= 10_000_000) {
     return `₹${(amountInr / 10_000_000).toFixed(2)} Cr`;

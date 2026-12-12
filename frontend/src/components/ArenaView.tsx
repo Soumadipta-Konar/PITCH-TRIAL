@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   buildStreamUrl,
   getSession,
+  runRepoAudit,
   submitFounderTurn,
   uploadEvidenceFile,
 } from "@/lib/api";
@@ -20,6 +21,7 @@ import {
   formatInr,
   getNextActionGuidance,
   type OfferRecord,
+  type RepoAuditResult,
   type SessionSnapshot,
 } from "@/lib/types";
 
@@ -51,6 +53,8 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   const [counterAmount, setCounterAmount] = useState(0);
   const [counterEquityBps, setCounterEquityBps] = useState(1000);
   const [uploading, setUploading] = useState(false);
+  const [auditingRepo, setAuditingRepo] = useState(false);
+  const [repoAuditResult, setRepoAuditResult] = useState<RepoAuditResult | null>(null);
 
   // Optional browser Web Speech voice state (strictly OFF by default)
   const [voiceEnabled, setVoiceEnabled] = useState(false);
@@ -101,6 +105,17 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
     };
     es.addEventListener("turn_completed", handleUpdate);
     es.addEventListener("evidence_uploaded", handleUpdate);
+    es.addEventListener("repo_audited", (ev: MessageEvent) => {
+      try {
+        const data = JSON.parse(ev.data) as RepoAuditResult;
+        if (data.session) {
+          setSession(data.session);
+          setRepoAuditResult(data);
+        }
+      } catch {
+        // ignore malformed keepalive
+      }
+    });
 
     return () => {
       cancelled = true;
@@ -258,6 +273,21 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
     } finally {
       setUploading(false);
       e.target.value = "";
+    }
+  }
+
+  async function handleRunRepoAudit() {
+    if (!token || !session?.founder.authorized_repo) return;
+    setAuditingRepo(true);
+    setError(null);
+    try {
+      const res = await runRepoAudit(sessionId, token);
+      setRepoAuditResult(res);
+      setSession(res.session);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Static repository audit failed.");
+    } finally {
+      setAuditingRepo(false);
     }
   }
 
@@ -812,6 +842,59 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
 
             {activeTab === "ledger" && (
               <div className="space-y-4">
+                {session.founder.authorized_repo && (
+                  <div className="rounded-lg border border-arena-accent/40 bg-arena-ground p-3.5 text-xs space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-mono text-xs uppercase text-arena-accent">
+                          Static Technical Due Diligence
+                        </h3>
+                        <p className="mt-0.5 font-mono text-[11px] text-arena-muted break-all">
+                          Authorized Ref: {session.founder.authorized_repo}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={auditingRepo || isTerminal}
+                        onClick={handleRunRepoAudit}
+                        className="rounded border border-arena-accent bg-arena-accent/15 px-3 py-1.5 font-medium text-arena-accent hover:bg-arena-accent/25 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent"
+                      >
+                        {auditingRepo ? "Auditing…" : "Run Static Repo Audit"}
+                      </button>
+                    </div>
+
+                    {repoAuditResult && (
+                      <div className="space-y-2 border-t border-arena-border pt-2.5">
+                        <p className="font-mono text-[11px] text-arena-muted">
+                          Services: {repoAuditResult.services_count} · Routes:{" "}
+                          {repoAuditResult.routes.length} · Evidence:{" "}
+                          {repoAuditResult.evidence.id}
+                        </p>
+                        <div>
+                          <p className="font-mono text-[11px] uppercase text-[#98d4b4]">
+                            Confirmed Findings
+                          </p>
+                          <ul className="mt-1 list-disc list-inside space-y-1 text-arena-ink">
+                            {repoAuditResult.confirmed_findings.map((item, idx) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <p className="font-mono text-[11px] uppercase text-arena-accent">
+                            Uncertain Inferences
+                          </p>
+                          <ul className="mt-1 list-disc list-inside space-y-1 text-arena-muted">
+                            {repoAuditResult.uncertain_inferences.map((item, idx) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div>
                   <h3 className="font-mono text-xs uppercase text-arena-muted">
                     Founder Claims ({session.claims.length})
