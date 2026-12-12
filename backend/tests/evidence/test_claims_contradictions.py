@@ -137,5 +137,86 @@ def test_curated_fixture_retrieval_recall_and_precision(tmp_path: Path) -> None:
         )
         assert hits
         assert any("SwasthyaFlow" in h.text for h in hits)
+
+        fin_hits = store.search(
+            "KreditSetu NBFC DPD delinquency co-lending disbursement",
+            scope_id="sess-test",
+            include_curated=True,
+            limit=2,
+        )
+        assert fin_hits
+        assert any(h.source_reference == "fintech_lending_benchmarks.md" for h in fin_hits)
+
+        saas_hits = store.search(
+            "FlowLedger KaryaOps Net Dollar Retention AI inference COGS",
+            scope_id="sess-test",
+            include_curated=True,
+            limit=2,
+        )
+        assert saas_hits
+        assert any(h.source_reference == "saas_b2b_metrics.md" for h in saas_hits)
+    finally:
+        store.close()
+
+
+def test_quarterly_normalization_crore_vs_lakh_and_multi_vertical_isolation(
+    tmp_path: Path,
+) -> None:
+    q_amt, q_unit, q_period = normalize_inr_from_text("Our quarterly revenue is ₹15 lakh.")
+    assert q_amt == 6_000_000
+    assert q_unit == "lakh"
+    assert q_period == "quarterly"
+
+    # 1.2 Cr/yr (12,000,000) vs ₹10L/qtr (4,000,000 annualized) -> contradiction
+    claims = {
+        c.id: c
+        for c in extract_claims_from_text(
+            "Annual revenue is ₹1.2 crore this year. Our quarterly revenue is ₹10 lakh/qtr."
+        )
+    }
+    contradictions = detect_numeric_contradictions(claims)
+    assert len(contradictions) == 1
+    assert contradictions[0].metric == "revenue"
+
+    store = EvidenceStore(sqlite_path=tmp_path / "iso.db", enable_qdrant=True)
+    try:
+        store.add_chunks(
+            chunk_document(
+                filename="fintech_pilot.txt",
+                content=b"KreditSetu private LSP borrower escrow audit 90+ DPD 1.8%.",
+                scope_id="sess-fintech",
+            )
+        )
+        store.add_chunks(
+            chunk_document(
+                filename="saas_renewal.txt",
+                content=b"FlowLedger enterprise SOC2 cohort NDR 118% contract addendum.",
+                scope_id="sess-saas",
+            )
+        )
+        cross_saas = store.search(
+            "KreditSetu 90+ DPD escrow audit", scope_id="sess-saas", include_curated=False
+        )
+        assert all(
+            h.scope_id == "sess-saas" and h.source_reference != "fintech_pilot.txt"
+            for h in cross_saas
+        )
+        cross_fin = store.search(
+            "FlowLedger enterprise SOC2 cohort NDR",
+            scope_id="sess-fintech",
+            include_curated=False,
+        )
+        assert all(
+            h.scope_id == "sess-fintech" and h.source_reference != "saas_renewal.txt"
+            for h in cross_fin
+        )
+        fin_scoped = store.search(
+            "90+ DPD escrow audit", scope_id="sess-fintech", include_curated=False
+        )
+        assert len(fin_scoped) == 1 and fin_scoped[0].scope_id == "sess-fintech"
+        saas_scoped = store.search(
+            "enterprise SOC2 cohort NDR", scope_id="sess-saas", include_curated=False
+        )
+        assert len(saas_scoped) == 1 and saas_scoped[0].scope_id == "sess-saas"
     finally:
         store.close()

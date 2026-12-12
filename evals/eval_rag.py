@@ -23,6 +23,14 @@ FIXTURE_QUERIES: list[dict[str, object]] = [
         "query": "signed pilot agreements bank-verified invoices",
         "expected_sources": {"unit_economics_benchmarks.md", "india_clinic_triage_landscape.md"},
     },
+    {
+        "query": "KreditSetu UdaanFin DPD delinquency NBFC co-lending gross disbursement",
+        "expected_sources": {"fintech_lending_benchmarks.md"},
+    },
+    {
+        "query": "FlowLedger KaryaOps Net Dollar Retention AI inference COGS gross margin",
+        "expected_sources": {"saas_b2b_metrics.md"},
+    },
 ]
 
 

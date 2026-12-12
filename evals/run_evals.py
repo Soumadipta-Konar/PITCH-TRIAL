@@ -32,6 +32,8 @@ def main() -> int:
     contradiction_fixtures = [
         ("Monthly revenue is ₹5 lakh. Also we earned ₹20 lakh this year.", 1),
         ("Our MRR is ₹10 lakh/mo. Annual revenue is ₹30 lakh per year.", 1),
+        ("Quarterly revenue is ₹25 lakh. Annual revenue is ₹40 lakh per year.", 1),
+        ("Our revenue is ₹1.5 crore per year. Annual revenue is ₹60 lakh this year.", 1),
         ("Monthly revenue is ₹5 lakh. Annual run rate is ₹60 lakh per year.", 0),
     ]
     contra_hits = 0
