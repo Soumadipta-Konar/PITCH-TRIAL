@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   buildStreamUrl,
@@ -8,6 +8,13 @@ import {
   submitFounderTurn,
   uploadEvidenceFile,
 } from "@/lib/api";
+import {
+  getSpeechCapabilities,
+  speakInvestorMessage,
+  startDictation,
+  stopSpeaking,
+  type DictationHandle,
+} from "@/lib/speech";
 import {
   formatBps,
   formatInr,
@@ -44,6 +51,14 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   const [counterAmount, setCounterAmount] = useState(0);
   const [counterEquityBps, setCounterEquityBps] = useState(1000);
   const [uploading, setUploading] = useState(false);
+
+  // Optional browser Web Speech voice state (strictly OFF by default)
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const dictationRef = useRef<DictationHandle | null>(null);
+  const spokenMessageCountRef = useRef<number | null>(null);
 
   useEffect(() => {
     const stored = sessionStorage.getItem(`pitchtrial_token_${sessionId}`) ?? "";
@@ -91,6 +106,98 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
       es.close();
     };
   }, [sessionId]);
+
+  useEffect(() => {
+    return () => {
+      dictationRef.current?.stop();
+      dictationRef.current = null;
+      stopSpeaking();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    if (spokenMessageCountRef.current === null) {
+      spokenMessageCountRef.current = session.messages.length;
+      return;
+    }
+    const prevCount = spokenMessageCountRef.current;
+    if (session.messages.length > prevCount && voiceEnabled) {
+      const incoming = session.messages.slice(prevCount);
+      for (const msg of incoming) {
+        if (msg.speaker !== "founder") {
+          speakInvestorMessage(msg.message, msg.investor_id ?? msg.speaker, {
+            onStart: () => setSpeaking(true),
+            onEnd: () => setSpeaking(false),
+            onError: (reason) => {
+              setSpeaking(false);
+              setVoiceNotice(reason);
+            },
+          });
+        }
+      }
+    }
+    spokenMessageCountRef.current = session.messages.length;
+  }, [session, voiceEnabled]);
+
+  function handleToggleVoiceMode() {
+    if (voiceEnabled) {
+      dictationRef.current?.stop();
+      dictationRef.current = null;
+      setListening(false);
+      stopSpeaking();
+      setSpeaking(false);
+      setVoiceNotice(null);
+      setVoiceEnabled(false);
+      return;
+    }
+    const caps = getSpeechCapabilities();
+    if (!caps.sttSupported && !caps.ttsSupported) {
+      setVoiceNotice(
+        "Browser Web Speech API is unavailable here. Text pitching remains fully active.",
+      );
+    } else if (!caps.sttSupported) {
+      setVoiceNotice(
+        "Microphone dictation is unavailable in this browser; read-aloud TTS remains active.",
+      );
+    } else {
+      setVoiceNotice(null);
+    }
+    setVoiceEnabled(true);
+  }
+
+  function handleToggleDictation() {
+    if (listening) {
+      dictationRef.current?.stop();
+      dictationRef.current = null;
+      setListening(false);
+      return;
+    }
+    setVoiceNotice(null);
+    const handle = startDictation({
+      onTranscript: (transcript) => {
+        setMessage((prev) => (prev.trim() ? `${prev.trimEnd()} ${transcript}` : transcript));
+      },
+      onError: (msg) => {
+        setVoiceNotice(msg);
+        setListening(false);
+        dictationRef.current = null;
+      },
+      onEnd: () => {
+        setListening(false);
+        dictationRef.current = null;
+      },
+    });
+    if (handle) {
+      dictationRef.current = handle;
+      setListening(true);
+    }
+  }
+
+  function handleStopSpeaking() {
+    stopSpeaking();
+    setSpeaking(false);
+  }
 
   async function handleSendTurn(e: React.FormEvent) {
     e.preventDefault();
@@ -384,17 +491,58 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
 
           {!isTerminal && (
             <form onSubmit={handleSendTurn} className="border-t border-arena-border p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-2 rounded border border-arena-border px-3 py-1.5 text-xs text-arena-ink cursor-pointer hover:border-arena-accent">
-                  <span>{uploading ? "Uploading…" : "Attach Evidence (.txt/.md/.pdf)"}</span>
-                  <input
-                    type="file"
-                    accept=".txt,.md,.pdf,.json,.csv"
-                    onChange={handleUpload}
-                    disabled={uploading}
-                    className="sr-only"
-                  />
-                </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-2 rounded border border-arena-border px-3 py-1.5 text-xs text-arena-ink cursor-pointer hover:border-arena-accent focus-within:ring-2 focus-within:ring-arena-accent">
+                    <span>{uploading ? "Uploading…" : "Attach Evidence (.txt/.md/.pdf)"}</span>
+                    <input
+                      type="file"
+                      accept=".txt,.md,.pdf,.json,.csv"
+                      onChange={handleUpload}
+                      disabled={uploading}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    aria-pressed={voiceEnabled}
+                    onClick={handleToggleVoiceMode}
+                    className={`rounded border px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent ${
+                      voiceEnabled
+                        ? "border-arena-accent bg-arena-accent/15 text-arena-accent"
+                        : "border-arena-border text-arena-muted hover:border-arena-accent hover:text-arena-ink"
+                    }`}
+                  >
+                    Voice Mode (Browser): {voiceEnabled ? "On" : "Off"}
+                  </button>
+
+                  {voiceEnabled && (
+                    <>
+                      <button
+                        type="button"
+                        aria-pressed={listening}
+                        disabled={busy}
+                        onClick={handleToggleDictation}
+                        className={`rounded border px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent ${
+                          listening
+                            ? "border-arena-danger/70 bg-arena-danger/15 text-[#f2b8b5]"
+                            : "border-arena-border text-arena-ink hover:border-arena-accent"
+                        }`}
+                      >
+                        {listening ? "Stop Listening" : "Dictate Pitch"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleStopSpeaking}
+                        className="rounded border border-arena-border px-3 py-1.5 text-xs text-arena-muted hover:border-arena-accent hover:text-arena-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent"
+                      >
+                        {speaking ? "Stop Speaking (Active)" : "Stop Speaking"}
+                      </button>
+                    </>
+                  )}
+                </div>
 
                 {session.claims.length > 0 && (
                   <select
@@ -412,6 +560,22 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
                   </select>
                 )}
               </div>
+
+              {voiceNotice && (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-arena-accent/40 bg-arena-ground px-3 py-2 text-xs text-arena-muted"
+                >
+                  <span>{voiceNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setVoiceNotice(null)}
+                    className="font-mono text-[11px] text-arena-accent underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
 
               <div className="flex gap-2">
                 <textarea
