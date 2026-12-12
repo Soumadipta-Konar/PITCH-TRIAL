@@ -31,6 +31,14 @@ FIXTURE_QUERIES: list[dict[str, object]] = [
         "query": "FlowLedger KaryaOps Net Dollar Retention AI inference COGS gross margin",
         "expected_sources": {"saas_b2b_metrics.md"},
     },
+    {
+        "query": "thin LLM wrapper deterministic engine quantized RAM latency P95",
+        "expected_sources": {"ai_infrastructure_due_diligence.md"},
+    },
+    {
+        "query": "synchronous HTTP celery kafka ray static AST distributed scale",
+        "expected_sources": {"ai_infrastructure_due_diligence.md"},
+    },
 ]
 
 

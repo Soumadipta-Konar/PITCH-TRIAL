@@ -9,6 +9,8 @@ risk_tolerance: moderate
 priority_domains:
   - market
   - competition
+  - pilots
+  - retention
   - distribution
   - customer_proof
   - differentiation

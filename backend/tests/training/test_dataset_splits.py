@@ -1,7 +1,8 @@
-"""Tests for Stage 09 dataset splits, leak prevention, and Adaption CreditGuard."""
+"""Tests for Stage 09 dataset splits, SFT export, leak prevention, and Adaption CreditGuard."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -16,17 +17,19 @@ from training.dataset import (  # noqa: E402
     TrainingExample,
     build_splits,
     export_jsonl_splits,
+    export_sft_jsonl,
     verify_no_leakage,
 )
 from training.eval_baseline import run_baseline_eval  # noqa: E402
 
 from pitchtrial.llm.guard import BudgetExceededError, CreditGuard  # noqa: E402
+from pitchtrial.llm.schemas import InvestorTurnEnvelope  # noqa: E402
 
 
-def test_train_eval_splits_have_zero_leakage(tmp_path: Path) -> None:
+def test_train_eval_splits_have_zero_leakage_and_valid_sft_export(tmp_path: Path) -> None:
     train, eval_set = build_splits()
-    assert len(train) >= 6
-    assert len(eval_set) >= 6
+    assert len(train) >= 12
+    assert len(eval_set) >= 12
     assert all(ex.synthetic for ex in train + eval_set)
 
     # Leakage check must catch duplicate prompt across train & eval
@@ -44,16 +47,27 @@ def test_train_eval_splits_have_zero_leakage(tmp_path: Path) -> None:
     t_path, e_path = export_jsonl_splits(tmp_path)
     assert t_path.exists() and e_path.exists()
 
+    sft_t, sft_e = export_sft_jsonl(tmp_path)
+    assert sft_t.exists() and sft_e.exists()
+    for line in sft_t.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        assert [m["role"] for m in row["messages"]] == ["system", "user", "assistant"]
+        InvestorTurnEnvelope.model_validate_json(row["messages"][2]["content"])
+
 
 def test_adaption_blocks_when_budget_zero_and_baseline_eval_runs() -> None:
     guard = CreditGuard(offline_mode=False, budgets={"adaption": 0})
     client = AdaptionClient(api_key="dummy-adaption-test-key", guard=guard)
-    est = client.estimate_run(dataset_rows=6, epochs=3)
+    est = client.estimate_run(dataset_rows=12, epochs=3)
     assert not est.can_execute
-    assert est.estimated_units == 21600
+    assert est.estimated_units == 43200
     with pytest.raises(BudgetExceededError):
-        client.launch_training(dataset_rows=6, epochs=3)
+        client.launch_training(dataset_rows=12, epochs=3)
 
     report = run_baseline_eval(use_live_provider=False)
+    assert report["train_rows"] == 12
+    assert report["eval_rows"] == 12
     assert report["schema_valid_rate"] == 1.0
+    assert "tactical_bluff_accuracy" in report
+    assert "by_category" in report
     assert report["adaption_can_execute"] is False

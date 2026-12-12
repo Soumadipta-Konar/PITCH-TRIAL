@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,7 +31,11 @@ def run_baseline_eval(*, use_live_provider: bool = False) -> dict[str, object]:
 
     schema_valid = 0
     action_match = 0
+    bluff_match = 0
+    cat_totals: dict[str, int] = defaultdict(int)
+    cat_hits: dict[str, int] = defaultdict(int)
     provider_used = "mock"
+
     for ex in eval_set:
         msgs = [
             {
@@ -39,7 +44,7 @@ def run_baseline_eval(*, use_live_provider: bool = False) -> dict[str, object]:
                     f"You are {ex.investor_id} on PitchTrial. Return ONLY JSON matching "
                     "InvestorTurnEnvelope with action_type in "
                     "[ask_question, challenge_claim, request_evidence, retrieve_evidence, "
-                    "propose_offer, request_clarification]."
+                    "respond_to_investor, propose_offer, request_clarification]."
                 ),
             },
             {"role": "user", "content": ex.prompt},
@@ -57,16 +62,25 @@ def run_baseline_eval(*, use_live_provider: bool = False) -> dict[str, object]:
             env, meta = router.generate_investor_turn(ex.investor_id, msgs, purpose=f"eval:{ex.id}")
         provider_used = meta.provider
         schema_valid += 1
+        cat_totals[ex.category] += 1
         if env.action.action_type == ex.expected_action_type:
             action_match += 1
+            cat_hits[ex.category] += 1
+        if env.action.tactical_bluff == ex.expected_tactical_bluff:
+            bluff_match += 1
 
     est = AdaptionClient.from_settings(cfg).estimate_run(dataset_rows=len(train), epochs=3)
+    by_category = {
+        cat: round(cat_hits[cat] / total, 4) for cat, total in sorted(cat_totals.items())
+    }
     return {
         "train_rows": len(train),
         "eval_rows": len(eval_set),
         "provider": provider_used,
         "schema_valid_rate": round(schema_valid / len(eval_set), 4),
         "exact_action_match_rate": round(action_match / len(eval_set), 4),
+        "tactical_bluff_accuracy": round(bluff_match / len(eval_set), 4),
+        "by_category": by_category,
         "adaption_estimate_units": est.estimated_units,
         "adaption_can_execute": est.can_execute,
         "adaption_status": est.reason,

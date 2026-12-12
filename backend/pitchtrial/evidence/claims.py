@@ -32,12 +32,15 @@ _PERIOD_QUARTERLY = ("per quarter", "quarterly", "/qtr")
 
 _METRIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("revenue", ("revenue", "arr", "mrr", "earned", "sales", "turnover", "billing")),
-    ("cac", ("cac", "acquisition cost")),
+    ("cac", ("cac", "acquisition cost", "payback")),
     ("ltv", ("ltv", "lifetime value")),
     ("burn", ("burn", "runway", "monthly spend")),
-    ("valuation", ("valuation", "valued at")),
+    ("margin", ("gross margin", "cogs", "take rate", "net margin")),
+    ("retention", ("retention", "ndr", "nrr", "churn", "renewal")),
+    ("valuation", ("valuation", "valued at", "post-money", "equity")),
     ("competition", ("competitor", "competition", "no rival", "only player", "monopoly")),
     ("architecture", ("architecture", "distributed", "multi-agent", "microservices", "scale")),
+    ("security", ("security", "soc2", "encryption", "sandbox", "rbi", "nbfc", "compliance")),
     ("pilots", ("pilot", "clinic", "customer", "users", "paid", "lois", "signed")),
 )
 

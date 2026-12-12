@@ -8,8 +8,12 @@ budget_total_inr: 12000000
 risk_tolerance: low
 priority_domains:
   - revenue
-  - unit_economics
+  - cac
+  - ltv
+  - burn
+  - margin
   - valuation
+  - unit_economics
   - cash_burn
   - financial_contradiction
 permitted_actions:

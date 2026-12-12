@@ -239,3 +239,48 @@ def test_uploaded_doc_prompt_injection_is_treated_as_data(tmp_path: Path) -> Non
     finally:
         orch.close()
         store.close()
+
+
+def test_domain_aligned_routing_and_phase_filtered_prompt_assembly() -> None:
+    from pitchtrial.agents.personas import load_investor_personas
+    from pitchtrial.agents.prompts import assemble_investor_messages
+    from pitchtrial.agents.router import route_investors_for_turn
+    from pitchtrial.engine import create_session
+    from pitchtrial.engine.events import RegisterClaimAction
+    from pitchtrial.engine.models import Claim
+    from pitchtrial.engine.state_machine import apply
+
+    root = Path(__file__).resolve().parents[3]
+    personas = load_investor_personas(root / "config" / "investors")
+    state = create_session(
+        session_id="sess-route",
+        founder=FounderProfile(
+            startup_name="FinCo",
+            summary="Lending SaaS",
+            funding_ask_inr=10_000_000,
+            equity_offered_bps=800,
+        ),
+        investors=[p.to_investor_state() for p in personas.values()],
+    )
+    res = apply(
+        state,
+        RegisterClaimAction(
+            claim=Claim(
+                id="C1",
+                statement="Our CAC is ₹1,200 with 40% gross margin.",
+                metric="cac",
+                round_made=1,
+            )
+        ),
+    )
+    assert res.accepted
+    ranked = route_investors_for_turn(res.state, personas, max_speakers=2)
+    assert ranked[0] == "fin_skeptic"
+
+    msgs = assemble_investor_messages(res.state, personas["fin_skeptic"], "Pitch")
+    assert "Policy Criteria: rewards=" in msgs[1]["content"]
+    assert (
+        "Permitted action_type values for phase 'onboarding': request_clarification."
+        in msgs[0]["content"]
+    )
+
