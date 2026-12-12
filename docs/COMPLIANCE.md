@@ -44,7 +44,7 @@ Because JU Hack Sangram (`2026-12-20`, 12h offline) and HackOdisha 6.0 (`2026-12
 3. **Option C: Single-Event Submission**
    - Submit the codebase to only one of the two hackathons after confirming its exact official rules.
 
-> **Action:** The human product owner must choose Option A, B, or C and supply official rule text in `docs/source/hackathon_rules_*.md` (see `HA-001` in `docs/BUILD_PROGRESS.md`).
+> **Selected Strategy (`2026-12-12`):** Human product owner selected **Option A** (this repository serves as the HackOdisha 6.0 build within the Dec 11–13, 2026 window; JU Hack Sangram Dec 20, 2026 uses a separate clean-room implementation). Team details and official rule text files remain `Needs human verification` before final submission.
 
 ---
 

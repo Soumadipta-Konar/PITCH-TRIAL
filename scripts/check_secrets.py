@@ -26,6 +26,8 @@ IGNORE_SUFFIXES = (".docx", ".png", ".jpg", ".jpeg", ".ico", ".db", ".woff2")
 PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("OpenAI-style key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b")),
     ("Groq key", re.compile(r"\bgsk_[A-Za-z0-9_-]{20,}\b")),
+    ("Prune key", re.compile(r"\bprune_[A-Za-z0-9_-]{16,}\b")),
+    ("Featherless key", re.compile(r"\brc_[A-Za-z0-9_-]{20,}\b")),
     ("Adaption live key", re.compile(r"\bpt_live_[A-Za-z0-9_-]{12,}\b")),
     ("AWS Access Key ID", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("Private Key PEM", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),

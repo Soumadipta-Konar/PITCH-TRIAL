@@ -200,3 +200,32 @@ Human actions required: HA-001 (hackathon compliance/repo strategy), HA-002..HA-
 Decisions made: Pure engine isolation verified by AST test; DifficultyLevel moved to engine/config.py to prevent circular imports.
 Next recommended stage: Stage 03 Baseline model integration (can build provider abstraction + contract tests + # MOCK fallback immediately; live calls verify once HA-002..HA-005 are provided).
 ```
+
+```text
+STAGE REPORT: Stage 03 Baseline model integration
+Implemented: CreditGuard budget & offline-mode enforcer (guard.py), Pydantic InvestorTurnAction discriminated union with unsourced-evidence validator (schemas.py), LLMProvider & 1-retry schema repair wrapper (provider.py), OpenAICompatProvider with Prune X-Prune-Cache: off header & bounded jitter retries (openai_compat.py), Ollama builder (ollama.py), ProviderRouter fallback chain + labeled # MOCK stub (router.py), contract/retry/guard/schema tests and live Groq & Prune smoke tests.
+Files created or modified: backend/pitchtrial/llm/{__init__,guard,schemas,provider,openai_compat,ollama,router}.py, backend/tests/llm/{test_schemas,test_guard,test_provider_router,test_live_groq,test_live_prune}.py, backend/pitchtrial/config.py, .env.example, scripts/check_secrets.py, docs/INTEGRATIONS.md, docs/CREDIT_USAGE.md, docs/DECISIONS.md, docs/COMPLIANCE.md, docs/BUILD_PROGRESS.md
+Tests executed:
+- backend\.venv\Scripts\python.exe -m pytest backend/tests -v
+- backend\.venv\Scripts\ruff.exe check backend scripts/check_secrets.py
+- backend\.venv\Scripts\mypy.exe backend/pitchtrial
+- backend\.venv\Scripts\python.exe scripts/check_secrets.py
+Actual test results:
+- pytest: 38 passed in 5.27s (including live Groq and live Prune structured smoke tests)
+- ruff: All checks passed!
+- mypy: Success: no issues found in 22 source files
+- secret scan: Secret scan passed: 0 findings.
+Integration status:
+- Groq -> Verified with real provider (2026-12-12, openai/gpt-oss-20b)
+- Prune Gateway -> Verified with real provider (2026-12-12, groq/qwen/qwen3.8-27b, X-Prune-Cache: off)
+- Ollama -> Implemented (installed locally; awaiting ollama pull model per HA-002)
+- Featherless AI -> Blocked (HA-004, BUDGET_FEATHERLESS=0, no credits)
+- Deterministic Engine -> Tested (28 tests)
+Known issues:
+- [High - Operational Security] User pasted Groq, Featherless, and Prune keys in chat; keys stored only in gitignored .env and user advised to rotate them.
+- [Medium] Prune injects prompt_cache_key when system messages are sent, causing upstream 400 on groq/openai/gpt-oss-20b; mitigated by defaulting PRUNE_MODEL=groq/qwen/qwen3.8-27b.
+Credit consumption: Free-tier smoke calls only (2 live smoke calls on Groq/Prune; $0.00 real-money spend).
+Human actions required: Rotate chat-pasted API keys in .env; pull local Ollama model (HA-002); supply official rule files (HA-001).
+Decisions made: Selected groq/qwen/qwen3.8-27b for Prune default and openai/gpt-oss-20b for direct Groq after live model-catalog and upstream compatibility testing.
+Next recommended stage: Stage 04 Multi-agent orchestration (LangGraph).
+```

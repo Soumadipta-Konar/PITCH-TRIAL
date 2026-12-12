@@ -45,7 +45,7 @@ class Settings(BaseSettings):
 
     groq_api_key: SecretStr = Field(default=SecretStr(""))
     groq_base_url: str = Field(default="https://api.groq.com/openai/v1")
-    groq_model: str = Field(default="llama-3.1-8b-instant")
+    groq_model: str = Field(default="openai/gpt-oss-20b")
 
     featherless_api_key: SecretStr = Field(default=SecretStr(""))
     featherless_base_url: str = Field(default="https://api.featherless.ai/v1")
@@ -53,6 +53,7 @@ class Settings(BaseSettings):
 
     prune_api_key: SecretStr = Field(default=SecretStr(""))
     prune_base_url: str = Field(default="https://api.withprune.com/v1")
+    prune_model: str = Field(default="groq/qwen/qwen3.8-27b")
 
     # Feature flags (off by default)
     enable_predatory_negotiator: bool = Field(default=False)

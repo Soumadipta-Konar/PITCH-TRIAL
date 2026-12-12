@@ -11,9 +11,9 @@
 | Provider | Env Variable | Approved Budget | Status | Notes |
 |---|---|---|---|---|
 | **Ollama (Local)** | `BUDGET_OLLAMA` | Unlimited (local \$0) | Not installed yet | Local GPU/CPU compute only |
-| **Groq** | `BUDGET_GROQ` | 0 (Free tier rate-limited only) | Awaiting key (`HA-003`) | No credit card on free plan |
-| **Featherless AI** | `BUDGET_FEATHERLESS` | 0 | Awaiting key/credits (`HA-004`) | Paid prepaid unless sponsor credits confirmed |
-| **Prune Gateway** | `BUDGET_PRUNE` | 0 | Awaiting key (`HA-005`) | Free tier up to 15k req/mo |
+| **Groq** | `BUDGET_GROQ` | 50000 (token cap, free tier) | Active (Free tier, \$0) | Verified live `2026-12-12` (`openai/gpt-oss-20b`) |
+| **Featherless AI** | `BUDGET_FEATHERLESS` | 0 | Blocked | Human confirmed no credits yet |
+| **Prune Gateway** | `BUDGET_PRUNE` | 50000 (token cap, free tier) | Active (Free tier, \$0) | Verified live `2026-12-12` (`groq/qwen/qwen3.8-27b`) |
 | **Gnani.ai** | `BUDGET_GNANI` | 0 | Awaiting key (`HA-006`) | Stage 08 optional voice |
 | **Adaption Labs** | `BUDGET_ADAPTION` | 0 | Awaiting key & estimate approval (`HA-007`) | Stage 09 optional fine-tuning |
 

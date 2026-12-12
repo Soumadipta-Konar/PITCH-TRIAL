@@ -65,8 +65,8 @@ This document records Architecture Decision Records (ADRs) and open contradictio
 
 ### ADR-006: Hackathon Compliance & Repository Strategy
 - **Date:** 2026-12-12
-- **Status:** Proposed (Pending Human Selection)
+- **Status:** Accepted (Human selected **Option A** on `2026-12-12`)
 - **Context:** Both JU Hack Sangram (Dec 20, 2026 12-hour offline window) and HackOdisha 6.0 (Dec 11–13, 2026 36-hour window) prohibit submitting pre-finished codebases, while allowing open-source libraries and declared templates.
-- **Decision:** Maintain this repository as the full engineering workspace with truthful git timestamps starting `2026-12-12` (tagged `v0.0.0-start`). Present three compliant strategies in `docs/COMPLIANCE.md` and wait for human selection before any hackathon submission.
-- **Alternatives:** Single unsegregated repo submitted to both (rejected: risks disqualification under originality/window rules).
+- **Decision:** **Option A** selected by product owner: maintain this repository (`Pitchtrial`, started `2026-12-12`) as the HackOdisha 6.0 implementation; build a separate clean-room codebase inside the `2026-12-20` 12-hour offline JU Hack Sangram window sharing only product/design docs and permitted open-source dependencies.
+- **Alternatives:** Reference prototype only (Option B) or single-event submission (Option C).
 - **Consequences:** Full provenance is preserved truthfully; no git history rewriting.
