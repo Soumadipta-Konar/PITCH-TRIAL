@@ -173,3 +173,30 @@ Human actions required: HA-001..HA-005 remain open from Stage 00 (non-blocking f
 Decisions made: ADR-001..ADR-006 enforced in code layout.
 Next recommended stage: Stage 02 Deterministic negotiation engine.
 ```
+
+```text
+STAGE REPORT: Stage 02 Deterministic negotiation engine
+Implemented: Pure Python + Pydantic v2 deterministic negotiation engine (config, models, events, rules, claims, objections, confidence, offers, state_machine) free of LLM/network/DB imports; config/simulation.yaml with documented proposed defaults; offline CLI simulator (scripts/simulate.py); unit, import-isolation, scripted scenario, difficulty fairness, and Hypothesis property-based tests.
+Files created or modified: backend/pitchtrial/engine/__init__.py, backend/pitchtrial/engine/config.py, backend/pitchtrial/engine/models.py, backend/pitchtrial/engine/events.py, backend/pitchtrial/engine/rules.py, backend/pitchtrial/engine/claims.py, backend/pitchtrial/engine/objections.py, backend/pitchtrial/engine/confidence.py, backend/pitchtrial/engine/offers.py, backend/pitchtrial/engine/state_machine.py, backend/tests/engine/test_import_isolation.py, backend/tests/engine/test_invariants.py, backend/tests/engine/test_scenarios.py, backend/tests/engine/test_properties.py, scripts/simulate.py, docs/ARCHITECTURE.md, docs/PRODUCT_REFERENCE.md, docs/BUILD_PROGRESS.md
+Tests executed:
+- backend\.venv\Scripts\python.exe -m pytest backend/tests --cov=pitchtrial.engine --cov-report=term-missing
+- backend\.venv\Scripts\ruff.exe check backend scripts/simulate.py
+- backend\.venv\Scripts\mypy.exe backend/pitchtrial
+- backend\.venv\Scripts\python.exe scripts/simulate.py
+- backend\.venv\Scripts\python.exe scripts/check_secrets.py
+Actual test results:
+- pytest: 28 passed in 2.08s; engine coverage: 91% (858 stmts, 79 missed)
+- ruff: All checks passed!
+- mypy: Success: no issues found in 15 source files
+- scripts/simulate.py: Deal script: status=deal_closed, phase=debrief, equity_bps=1000, events=42; No-deal script: status=no_deal, phase=debrief, reason=Maximum rounds reached without an accepted deal.
+- secret scan: Secret scan passed: 0 findings.
+Integration status:
+- Deterministic Engine (backend/pitchtrial/engine) -> Tested (28 pytest/Hypothesis tests + CLI offline simulation)
+- Ollama / Groq / Featherless / Prune / Gnani / Adaption / ArgosX -> Blocked (awaiting HA-002..HA-008; Stage 03 builds provider interface + local/mock fallback)
+- LangGraph / Qdrant / Graphify / Neo4j / Langfuse -> Deferred (Stages 04–06)
+Known issues: None in Stage 02 engine. (Stage 00 missing playbook OC-001 and hackathon repo choice HA-001 remain open.)
+Credit consumption: none ($0.00)
+Human actions required: HA-001 (hackathon compliance/repo strategy), HA-002..HA-005 (LLM provider setup/keys for Stage 03 live verification).
+Decisions made: Pure engine isolation verified by AST test; DifficultyLevel moved to engine/config.py to prevent circular imports.
+Next recommended stage: Stage 03 Baseline model integration (can build provider abstraction + contract tests + # MOCK fallback immediately; live calls verify once HA-002..HA-005 are provided).
+```
