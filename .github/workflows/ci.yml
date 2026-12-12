@@ -59,7 +59,7 @@ jobs:
           pip install -e "backend[dev]"
 
       - name: Lint with ruff
-        run: ruff check backend evals scripts
+        run: ruff check backend evals scripts training
 
       - name: Typecheck with mypy
         run: mypy backend/pitchtrial
@@ -72,6 +72,7 @@ jobs:
         run: |
           python scripts/simulate.py
           python evals/run_evals.py
+          python training/eval_baseline.py
 
   frontend:
     name: Frontend Lint, Typecheck, Tests & Build
@@ -93,6 +94,7 @@ jobs:
         run: |
           npm ci --include=optional
           node -e "require.resolve('@rollup/rollup-linux-x64-gnu')" || npm install --no-save @rollup/rollup-linux-x64-gnu
+          node -e "require.resolve('@esbuild/linux-x64')" || npm install --no-save @esbuild/linux-x64
 
       - name: Lint frontend
         run: npm run lint
@@ -101,7 +103,14 @@ jobs:
         run: npm run typecheck
 
       - name: Run Vitest unit tests
-        run: npm test -- --reporter=verbose --reporter=github-actions
+        run: |
+          if ! npm test -- --reporter=verbose > vitest.log 2>&1; then
+            cat vitest.log
+            ERR_MSG=$(tail -n 15 vitest.log | tr '\n' ' ')
+            echo "::error::Vitest failed: ${ERR_MSG}"
+            exit 1
+          fi
+          cat vitest.log
 
       - name: Build production Next.js bundle
         env:

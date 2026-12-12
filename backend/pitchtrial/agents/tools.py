@@ -16,7 +16,9 @@ from pitchtrial.llm.schemas import (
 
 PHASE_PERMITTED_ACTIONS: dict[SessionPhase, frozenset[str]] = {
     SessionPhase.ONBOARDING: frozenset({"request_clarification"}),
-    SessionPhase.OPENING_PITCH: frozenset({"ask_question", "request_clarification"}),
+    SessionPhase.OPENING_PITCH: frozenset(
+        {"ask_question", "challenge_claim", "request_evidence", "request_clarification"}
+    ),
     SessionPhase.INVESTOR_ASSESSMENT: frozenset(
         {"ask_question", "challenge_claim", "request_evidence", "retrieve_evidence"}
     ),

@@ -18,6 +18,7 @@ from pitchtrial.llm.provider import (
     generate_structured_with_repair,
 )
 from pitchtrial.llm.schemas import InvestorTurnEnvelope, RequestClarificationAction
+from pitchtrial.traces import TraceLogger
 
 logger = logging.getLogger("pitchtrial.llm.router")
 
@@ -101,10 +102,12 @@ class ProviderRouter:
         guard: CreditGuard,
         *,
         allow_mock_fallback: bool = True,
+        trace_logger: TraceLogger | None = None,
     ) -> None:
         self.providers = providers
         self.guard = guard
         self.allow_mock_fallback = allow_mock_fallback
+        self.trace_logger = trace_logger or TraceLogger(None)
         self._mock = MockInvestorProvider()
 
     @classmethod
@@ -168,7 +171,14 @@ class ProviderRouter:
                 transport=transport,
             )
         )
-        return cls(chain, active_guard, allow_mock_fallback=allow_mock_fallback)
+        return cls(
+            chain,
+            active_guard,
+            allow_mock_fallback=allow_mock_fallback,
+            trace_logger=TraceLogger(
+                settings.pitchtrial_trace_path, extra_secrets=settings.secret_values()
+            ),
+        )
 
     def generate_investor_turn(
         self,
@@ -180,14 +190,39 @@ class ProviderRouter:
         errors: list[str] = []
         for provider in self.providers:
             try:
-                return generate_structured_with_repair(
+                env, meta = generate_structured_with_repair(
                     provider,
                     messages,
                     InvestorTurnEnvelope,
                     purpose,
                     disable_cache=True,
                 )
+                self.trace_logger.log_call(
+                    correlation_id=purpose,
+                    provider=meta.provider,
+                    model=meta.model,
+                    purpose=purpose,
+                    latency_ms=meta.latency_ms,
+                    prompt_tokens=meta.prompt_tokens,
+                    completion_tokens=meta.completion_tokens,
+                    total_tokens=meta.total_tokens,
+                    cache_status=meta.cache_status,
+                    repaired=meta.repaired,
+                    is_mock=meta.is_mock,
+                    guard_decision="allowed",
+                )
+                return env, meta
             except (ProviderError, BudgetExceededError) as exc:
+                decision = "blocked" if isinstance(exc, BudgetExceededError) else "fallback_error"
+                self.trace_logger.log_call(
+                    correlation_id=purpose,
+                    provider=provider.provider_name,
+                    model=provider.model_name,
+                    purpose=purpose,
+                    latency_ms=0.0,
+                    guard_decision=decision,
+                    note=str(exc),
+                )
                 errors.append(f"{provider.provider_name}: {exc}")
                 logger.warning(
                     "Provider fallback triggered",
@@ -196,13 +231,23 @@ class ProviderRouter:
                 continue
 
         if self.allow_mock_fallback:
-            return generate_structured_with_repair(
+            env, meta = generate_structured_with_repair(
                 self._mock,
                 messages,
                 InvestorTurnEnvelope,
                 f"{purpose}:mock",
                 disable_cache=True,
             )
+            self.trace_logger.log_call(
+                correlation_id=purpose,
+                provider=meta.provider,
+                model=meta.model,
+                purpose=purpose,
+                latency_ms=meta.latency_ms,
+                is_mock=True,
+                guard_decision="mock_fallback",
+            )
+            return env, meta
 
         # Safe deterministic degradation (never crashes session).
         return (
