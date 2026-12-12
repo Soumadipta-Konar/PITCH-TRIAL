@@ -229,3 +229,36 @@ Human actions required: Rotate chat-pasted API keys in .env; pull local Ollama m
 Decisions made: Selected groq/qwen/qwen3.8-27b for Prune default and openai/gpt-oss-20b for direct Groq after live model-catalog and upstream compatibility testing.
 Next recommended stage: Stage 04 Multi-agent orchestration (LangGraph).
 ```
+
+```text
+STAGE REPORT: Stage 04 Multi-agent orchestration & Stage 05 Agentic RAG and evidence system
+Implemented:
+- Stage 04: Config-driven investor policies (config/investors/{fin_skeptic,tech_skeptic,market_detective,predatory_neg}.yaml), structural prompt assembly separating instructions/state/untrusted data + injection classifier (prompts.py), per-investor allow-lists & ID/citation validation with 1-retry + safe fallback (tools.py), bounded turn routing & caps (router.py), persistent LangGraph StateGraph with SqliteSaver checkpointing, bounded parallel fan-out, cross-talk, and debrief reveal isolation (graph.py).
+- Stage 05: Deterministic INR claim normalization (lakh/crore/monthly->annual) & extraction (claims.py), deterministic numeric contradiction detector catching INR 5L/mo vs INR 20L/yr (contradictions.py), strict citation resolver (citations.py), safe document chunking/ingestion (ingest.py), session-scoped hybrid SQLite FTS5 + Qdrant EvidenceStore (retrieve.py), curated dataset (data/curated/ + SOURCES.md), and RAG eval script (evals/eval_rag.py).
+Files created or modified: backend/pyproject.toml, config/investors/*.yaml, backend/pitchtrial/agents/{__init__,personas,prompts,tools,router,graph}.py, backend/pitchtrial/evidence/{__init__,claims,contradictions,citations,ingest,retrieve}.py, data/curated/{SOURCES.md,india_clinic_triage_landscape.md,unit_economics_benchmarks.md}, evals/eval_rag.py, backend/tests/agents/test_orchestration.py, backend/tests/evidence/test_claims_contradictions.py, docs/INTEGRATIONS.md, docs/BUILD_PROGRESS.md
+Tests executed:
+- backend\.venv\Scripts\python.exe -m pytest backend/tests -k "not live" -v
+- backend\.venv\Scripts\ruff.exe check backend evals
+- backend\.venv\Scripts\mypy.exe backend/pitchtrial
+- backend\.venv\Scripts\python.exe evals/eval_rag.py
+- backend\.venv\Scripts\python.exe scripts/check_secrets.py
+Actual test results:
+- pytest (offline suite): 43 passed, 2 deselected (live tests) in 4.64s (live Groq & Prune passed separately in Stage 03 run)
+- ruff: All checks passed!
+- mypy: Success: no issues found in 34 source files
+- evals/eval_rag.py: {'recall_at_2': 1.0, 'precision_at_2': 0.875, 'queries': 4.0}
+- secret scan: Secret scan passed: 0 findings.
+Integration status:
+- Deterministic Engine -> Tested
+- Groq -> Verified with real provider (2026-12-12)
+- Prune Gateway -> Verified with real provider (2026-12-12)
+- LangGraph + SQLite Checkpointer -> Tested
+- Qdrant Local + Hybrid FTS5 -> Tested
+- Ollama -> Implemented (awaiting ollama pull per HA-002)
+- Featherless / Gnani / Adaption / ArgosX -> Blocked (awaiting credits/credentials)
+Known issues: None in Stage 04/05 offline suite.
+Credit consumption: $0.00 real-money spend.
+Human actions required: Rotate chat-pasted keys; HA-002 (ollama pull) optional.
+Decisions made: Local hashed vector + FTS5 hybrid scoring with Qdrant score_threshold (>0.05) chosen for zero-RAM-overhead offline compatibility on Python 3.14.
+Next recommended stage: Stage 07 Product frontend + Backend session/SSE API (prioritizing MVP E2E gate before Stage 06/10/11/12).
+```
