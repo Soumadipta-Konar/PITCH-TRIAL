@@ -23,4 +23,13 @@ describe("Next.js security headers (Issue #1: clickjacking protection)", () => {
     expect(csp?.value).toContain("object-src 'none'");
     expect(csp?.value).toContain("media-src 'self' blob:");
   });
+
+  it("sets X-Content-Type-Options: nosniff on all routes (Issue #4)", async () => {
+    const rules = await nextConfig.headers!();
+    const catchAll = rules.find((r) => r.source === "/(.*)");
+    expect(catchAll?.headers).toContainEqual({
+      key: "X-Content-Type-Options",
+      value: "nosniff",
+    });
+  });
 });
