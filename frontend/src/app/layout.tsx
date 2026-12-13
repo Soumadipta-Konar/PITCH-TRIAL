@@ -15,14 +15,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-arena-ground text-arena-ink antialiased font-sans">
-        <div className="border-b border-arena-border bg-arena-navy px-4 py-2 text-xs text-arena-muted flex items-center justify-between">
+        <header className="border-b border-arena-border bg-arena-navy px-4 py-2 text-xs text-arena-muted flex items-center justify-between">
           <span className="font-mono uppercase tracking-widest text-arena-accent">
             Simulation
           </span>
           <span>
             All investments, equity, and negotiations in PitchTrial are simulated. Not financial advice.
           </span>
-        </div>
+        </header>
         {children}
       </body>
     </html>

@@ -6,5 +6,9 @@ interface ArenaPageProps {
 
 export default async function ArenaPage({ params }: ArenaPageProps) {
   const { sessionId } = await params;
-  return <ArenaView sessionId={sessionId} />;
+  return (
+    <main>
+      <ArenaView sessionId={sessionId} />
+    </main>
+  );
 }
