@@ -140,3 +140,77 @@ export function buildStreamUrl(sessionId: string, token: string, lastEventId = 0
     token,
   )}&last_event_id=${lastEventId}`;
 }
+
+export interface VoiceStatus {
+  gnani_enabled: boolean;
+  gnani_configured: boolean;
+  offline_mode: boolean;
+  budget_remaining_units: number;
+}
+
+export async function fetchVoiceStatus(): Promise<VoiceStatus> {
+  const res = await fetch(`${API_BASE}/api/voice/status`);
+  return parseJsonOrThrow<VoiceStatus>(res);
+}
+
+export async function transcribeSessionAudio(
+  sessionId: string,
+  token: string,
+  audioBlob: Blob,
+  language = "en-IN",
+): Promise<{ text: string; used_voice_provider: boolean; fallback_reason?: string | null }> {
+  const form = new FormData();
+  form.append("file", audioBlob, "pitch.wav");
+  const res = await fetch(
+    `${API_BASE}/api/sessions/${encodeURIComponent(sessionId)}/voice/transcribe?language=${encodeURIComponent(
+      language,
+    )}`,
+    {
+      method: "POST",
+      headers: { "X-Session-Token": token },
+      body: form,
+    },
+  );
+  return parseJsonOrThrow<{
+    text: string;
+    used_voice_provider: boolean;
+    fallback_reason?: string | null;
+  }>(res);
+}
+
+export async function synthesizeInvestorSpeech(
+  sessionId: string,
+  token: string,
+  text: string,
+  investorId: string,
+  language = "en-IN",
+): Promise<{ blob: Blob | null; used_voice_provider: boolean; fallback_reason?: string | null }> {
+  const res = await fetch(
+    `${API_BASE}/api/sessions/${encodeURIComponent(sessionId)}/voice/synthesize`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Session-Token": token,
+      },
+      body: JSON.stringify({ text, investor_id: investorId, language }),
+    },
+  );
+  if (!res.ok) {
+    return { blob: null, used_voice_provider: false, fallback_reason: `HTTP ${res.status}` };
+  }
+  const ctype = res.headers.get("content-type") ?? "";
+  if (ctype.startsWith("audio/")) {
+    const blob = await res.blob();
+    return { blob, used_voice_provider: true, fallback_reason: null };
+  }
+  const body = (await res.json()) as {
+    used_voice_provider?: boolean;
+    fallback_reason?: string | null;
+  };
+  return {
+    blob: null,
+    used_voice_provider: Boolean(body.used_voice_provider),
+    fallback_reason: body.fallback_reason ?? null,
+  };
+}

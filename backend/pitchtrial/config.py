@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -61,7 +61,24 @@ class Settings(BaseSettings):
     enable_predatory_negotiator: bool = Field(default=False)
     enable_voice_gnani: bool = Field(default=False)
     gnani_api_key: SecretStr = Field(default=SecretStr(""))
+    gnani_stt_url: str = Field(default="https://api.vachana.ai/stt/v3")
+    gnani_tts_url: str = Field(default="https://api.vachana.ai/api/v1/tts/inference")
     adaption_api_key: SecretStr = Field(default=SecretStr(""))
+    adaption_base_url: str = Field(default="https://api.prod.adaptionlabs.ai")
+
+    @field_validator(
+        "budget_groq",
+        "budget_featherless",
+        "budget_prune",
+        "budget_gnani",
+        "budget_adaption",
+        mode="before",
+    )
+    @classmethod
+    def _coerce_empty_budget(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return 0
+        return value
 
     def secret_values(self) -> list[str]:
         """Return non-empty raw secret strings strictly for log redaction."""

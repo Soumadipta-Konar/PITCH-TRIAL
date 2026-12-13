@@ -14,8 +14,18 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, File, Header, HTTPException, Query, Request, UploadFile, status
-from fastapi.responses import StreamingResponse
+from fastapi import (
+    APIRouter,
+    File,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from pitchtrial.agents import ArenaOrchestrator
@@ -38,6 +48,7 @@ from pitchtrial.graph import (
 )
 from pitchtrial.llm.guard import CreditGuard
 from pitchtrial.llm.router import ProviderRouter
+from pitchtrial.voice.adapter import MAX_AUDIO_BYTES, GnaniVoiceAdapter
 
 
 class CreateSessionRequest(BaseModel):
@@ -71,6 +82,12 @@ class FounderTurnRequest(BaseModel):
 
 class RepoAuditRequest(BaseModel):
     repo_path: str | None = Field(default=None, max_length=300)
+
+
+class SynthesizeSpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1500)
+    investor_id: str = Field(default="fin_skeptic", max_length=64)
+    language: str = Field(default="en-IN", max_length=16)
 
 
 class SlidingWindowRateLimiter:
@@ -124,6 +141,7 @@ class SessionService:
         )
         self.guard = CreditGuard.from_settings(settings)
         self.router = router or ProviderRouter.from_settings(settings, guard=self.guard)
+        self.voice_adapter = GnaniVoiceAdapter.from_settings(settings, guard=self.guard)
         sim_cfg = (
             load_simulation_config(settings.pitchtrial_simulation_config_path)
             if settings.pitchtrial_simulation_config_path.exists()
@@ -551,6 +569,64 @@ def build_session_router(service: SessionService) -> APIRouter:
             session_id,
             x_session_token,
             repo_path=body.repo_path if body else None,
+        )
+
+    @router.get("/voice/status")
+    def voice_status_route() -> dict[str, Any]:
+        return {
+            "gnani_enabled": service.voice_adapter.enabled,
+            "gnani_configured": bool(service.settings.gnani_api_key.get_secret_value()),
+            "offline_mode": service.settings.pitchtrial_offline_mode,
+            "budget_remaining_units": service.guard.remaining("gnani"),
+        }
+
+    @router.post("/sessions/{session_id}/voice/transcribe")
+    async def voice_transcribe_route(
+        session_id: str,
+        request: Request,
+        file: Annotated[UploadFile, File()],
+        language: str = Query(default="en-IN", max_length=16),
+        x_session_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        client_ip = request.client.host if request.client else "unknown"
+        service.rate_limiter.check(f"voice_stt:{session_id}:{client_ip}")
+        service._verify_owner(session_id, x_session_token)
+        audio_bytes = await file.read(MAX_AUDIO_BYTES + 1)
+        result = service.voice_adapter.transcribe(audio_bytes, language=language)
+        return {
+            "text": result.text,
+            "used_voice_provider": result.used_voice_provider,
+            "fallback_reason": result.fallback_reason,
+        }
+
+    @router.post("/sessions/{session_id}/voice/synthesize")
+    def voice_synthesize_route(
+        session_id: str,
+        body: SynthesizeSpeechRequest,
+        request: Request,
+        x_session_token: str | None = Header(default=None),
+    ) -> Response:
+        client_ip = request.client.host if request.client else "unknown"
+        service.rate_limiter.check(f"voice_tts:{session_id}:{client_ip}")
+        service._verify_owner(session_id, x_session_token)
+        result = service.voice_adapter.synthesize(
+            body.text,
+            investor_id=body.investor_id,
+            language=body.language,
+        )
+        if result.used_voice_provider and result.audio_bytes:
+            return Response(
+                content=result.audio_bytes,
+                media_type=result.mime_type or "audio/wav",
+                headers={"X-Voice-Provider": "gnani"},
+            )
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "used_voice_provider": False,
+                "text_fallback": result.text_fallback,
+                "fallback_reason": result.fallback_reason,
+            },
         )
 
     @router.get("/sessions/{session_id}/stream")

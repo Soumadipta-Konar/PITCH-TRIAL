@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
-import httpx
+from pathlib import Path
 
+import httpx
+from fastapi.testclient import TestClient
+
+from pitchtrial.api.app import create_app
+from pitchtrial.config import Settings
 from pitchtrial.llm.guard import CreditGuard
+from pitchtrial.llm.router import ProviderRouter
 from pitchtrial.voice import SYNTHETIC_INVESTOR_VOICES, GnaniVoiceAdapter
 
 
@@ -51,11 +57,15 @@ def test_voice_mock_transport_round_trip_and_distinct_synthetic_voices() -> None
     seen_voices: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/stt/transcribe"):
+        assert request.headers.get("X-API-Key-ID") == "dummy"
+        if request.url.path.endswith("/stt/v3"):
+            body_bytes = request.read()
+            assert b"audio_file" in body_bytes
+            assert b"language_code" in body_bytes
             return httpx.Response(200, json={"transcript": "We have 14 clinic pilots."})
         payload = request.read().decode("utf-8")
         seen_voices.append(payload)
-        return httpx.Response(200, content=b"ID3FAKEAUDIO", headers={"content-type": "audio/mpeg"})
+        return httpx.Response(200, content=b"RIFFFAKEWAV", headers={"content-type": "audio/wav"})
 
     guard = CreditGuard(offline_mode=False, budgets={"gnani": 10000})
     adapter = GnaniVoiceAdapter(
@@ -70,7 +80,64 @@ def test_voice_mock_transport_round_trip_and_distinct_synthetic_voices() -> None
 
     tts_fin = adapter.synthesize("Reconcile revenue.", investor_id="fin_skeptic")
     tts_tech = adapter.synthesize("Explain architecture.", investor_id="tech_skeptic")
-    assert tts_fin.used_voice_provider and tts_fin.audio_bytes == b"ID3FAKEAUDIO"
-    assert tts_tech.used_voice_provider and tts_tech.audio_bytes == b"ID3FAKEAUDIO"
-    assert SYNTHETIC_INVESTOR_VOICES["fin_skeptic"]["voice_id"] in seen_voices[0]
-    assert SYNTHETIC_INVESTOR_VOICES["tech_skeptic"]["voice_id"] in seen_voices[1]
+    assert tts_fin.used_voice_provider and tts_fin.audio_bytes == b"RIFFFAKEWAV"
+    assert tts_tech.used_voice_provider and tts_tech.audio_bytes == b"RIFFFAKEWAV"
+    assert SYNTHETIC_INVESTOR_VOICES["fin_skeptic"]["voice"] in seen_voices[0]
+    assert SYNTHETIC_INVESTOR_VOICES["tech_skeptic"]["voice"] in seen_voices[1]
+
+
+def test_voice_api_routes_enforce_ownership_and_return_clean_fallbacks(tmp_path: Path) -> None:
+    settings = Settings(
+        pitchtrial_offline_mode=True,
+        pitchtrial_sqlite_path=tmp_path / "app.db",
+        pitchtrial_checkpoint_db_path=tmp_path / "chk.db",
+        pitchtrial_trace_path=tmp_path / "traces.jsonl",
+        enable_voice_gnani=False,
+        budget_gnani=0,
+    )
+    app = create_app(
+        settings=settings,
+        router=ProviderRouter([], CreditGuard.from_settings(settings)),
+        enable_qdrant=False,
+    )
+    with TestClient(app) as client:
+        st = client.get("/api/voice/status")
+        assert st.status_code == 200
+        assert st.json()["gnani_enabled"] is False
+        assert st.json()["budget_remaining_units"] == 0
+
+        created = client.post(
+            "/api/sessions",
+            json={
+                "startup_name": "Voice Demo (Fictional)",
+                "summary": "Clinical triage assistant.",
+                "funding_ask_inr": 10_000_000,
+                "equity_offered_bps": 1000,
+            },
+        )
+        assert created.status_code == 201
+        sid = created.json()["session_id"]
+        token = created.json()["session_token"]
+
+        unauth = client.post(
+            f"/api/sessions/{sid}/voice/synthesize",
+            json={"text": "Hello", "investor_id": "fin_skeptic"},
+        )
+        assert unauth.status_code in {401, 403}
+
+        synth = client.post(
+            f"/api/sessions/{sid}/voice/synthesize",
+            headers={"X-Session-Token": token},
+            json={"text": "Show unit economics.", "investor_id": "fin_skeptic"},
+        )
+        assert synth.status_code == 200
+        assert synth.json()["used_voice_provider"] is False
+        assert synth.json()["text_fallback"] == "Show unit economics."
+
+        stt = client.post(
+            f"/api/sessions/{sid}/voice/transcribe",
+            headers={"X-Session-Token": token},
+            files={"file": ("clip.wav", b"RIFFDATA", "audio/wav")},
+        )
+        assert stt.status_code == 200
+        assert stt.json()["used_voice_provider"] is False

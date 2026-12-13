@@ -14,12 +14,20 @@ import httpx
 from pitchtrial.config import Settings
 from pitchtrial.llm.guard import BudgetExceededError, CreditGuard
 
-# Distinct synthetic (non-human-imitation) voice presets per investor role.
+# Distinct synthetic non-cloning Timbre v3.0 voice presets per investor role.
 SYNTHETIC_INVESTOR_VOICES: dict[str, dict[str, str]] = {
-    "fin_skeptic": {"voice_id": "synthetic_en_in_crisp_f", "style": "measured"},
-    "tech_skeptic": {"voice_id": "synthetic_en_in_analytic_m", "style": "dry"},
-    "market_detective": {"voice_id": "synthetic_en_in_inquisitive_f", "style": "direct"},
-    "predatory_neg": {"voice_id": "synthetic_en_in_assertive_m", "style": "firm"},
+    "fin_skeptic": {"voice": "Shivani", "style": "measured"},
+    "tech_skeptic": {"voice": "Devansh", "style": "dry"},
+    "market_detective": {"voice": "Vasudha", "style": "direct"},
+    "predatory_neg": {"voice": "Prakash", "style": "firm"},
+}
+
+SUPPORTED_AUDIO_CONTENT_TYPES = {
+    "audio/wav",
+    "audio/wave",
+    "audio/x-wav",
+    "audio/mpeg",
+    "audio/webm",
 }
 
 MAX_AUDIO_BYTES = 2 * 1024 * 1024  # 2 MiB per turn clip
@@ -52,7 +60,7 @@ class VoiceProvider(Protocol):
 
 
 class GnaniVoiceAdapter:
-    """Gnani.ai STT/TTS adapter (endpoints configurable; PENDING LIVE VERIFICATION via HA-006)."""
+    """Gnani.ai Vachana STT/TTS adapter (Prisma v3.0 + Timbre v3.0)."""
 
     def __init__(
         self,
@@ -60,9 +68,9 @@ class GnaniVoiceAdapter:
         enabled: bool,
         api_key: str,
         guard: CreditGuard,
-        stt_url: str = "https://api.gnani.ai/v1/stt/transcribe",
-        tts_url: str = "https://api.gnani.ai/v1/tts/synthesize",
-        timeout_seconds: float = 15.0,
+        stt_url: str = "https://api.vachana.ai/stt/v3",
+        tts_url: str = "https://api.vachana.ai/api/v1/tts/inference",
+        timeout_seconds: float = 20.0,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.enabled = enabled
@@ -85,6 +93,8 @@ class GnaniVoiceAdapter:
             enabled=settings.enable_voice_gnani,
             api_key=settings.gnani_api_key.get_secret_value(),
             guard=guard or CreditGuard.from_settings(settings),
+            stt_url=settings.gnani_stt_url,
+            tts_url=settings.gnani_tts_url,
             transport=transport,
         )
 
@@ -128,9 +138,9 @@ class GnaniVoiceAdapter:
             with httpx.Client(timeout=self.timeout_seconds, transport=self._transport) as client:
                 resp = client.post(
                     self.stt_url,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                    files={"audio": ("clip.wav", audio_bytes, "audio/wav")},
-                    data={"language": language},
+                    headers={"X-API-Key-ID": self._api_key},
+                    files={"audio_file": ("clip.wav", audio_bytes, "audio/wav")},
+                    data={"model": "prisma-v3.0", "language_code": language},
                 )
             if resp.status_code >= 400:
                 return VoiceTranscriptionResult(
@@ -187,14 +197,15 @@ class GnaniVoiceAdapter:
                 resp = client.post(
                     self.tts_url,
                     headers={
-                        "Authorization": f"Bearer {self._api_key}",
+                        "X-API-Key-ID": self._api_key,
                         "Content-Type": "application/json",
                     },
                     json={
                         "text": text[:1500],
-                        "voice_id": voice_cfg["voice_id"],
-                        "style": voice_cfg["style"],
+                        "voice": voice_cfg["voice"],
+                        "model": "timbre-v3.0",
                         "language": language,
+                        "audio_config": {"sample_rate": 16000, "container": "wav"},
                     },
                 )
             if resp.status_code >= 400 or not resp.content:
@@ -208,7 +219,7 @@ class GnaniVoiceAdapter:
             self.guard.record("gnani", "gnani_tts", estimated_units, estimated_units)
             return VoiceSynthesisResult(
                 audio_bytes=resp.content,
-                mime_type=resp.headers.get("content-type", "audio/mpeg"),
+                mime_type=resp.headers.get("content-type", "audio/wav"),
                 text_fallback=text,
                 used_voice_provider=True,
             )

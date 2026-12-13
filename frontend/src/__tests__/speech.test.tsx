@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArenaView } from "../components/ArenaView";
 import {
+  encodeWav16kMono,
+  encodeWav16kMonoBytes,
   getSpeechCapabilities,
   getVoiceProfile,
   speakInvestorMessage,
@@ -76,6 +78,14 @@ vi.mock("../lib/api", () => ({
     mock_mode: true,
   })),
   uploadEvidenceFile: vi.fn(),
+  fetchVoiceStatus: vi.fn(async () => ({
+    gnani_enabled: false,
+    gnani_configured: false,
+    offline_mode: true,
+    budget_remaining_units: 0,
+  })),
+  transcribeSessionAudio: vi.fn(),
+  synthesizeInvestorSpeech: vi.fn(),
 }));
 
 afterEach(() => {
@@ -351,5 +361,19 @@ describe("ArenaView optional Browser Voice UI integration", () => {
     await waitFor(() => {
       expect(textarea.value).toBe("Intro: Uh so I have seen");
     });
+  });
+
+  it("encodes valid 16kHz mono RIFF WAV bytes for Gnani STT upload", () => {
+    const samples = new Float32Array(4800).fill(0.25);
+    const buf = encodeWav16kMonoBytes(samples, 48000);
+    const wav = encodeWav16kMono(samples, 48000);
+    expect(wav.type).toBe("audio/wav");
+    expect(wav.size).toBe(3244);
+    const riff = String.fromCharCode(...buf.slice(0, 4));
+    const wave = String.fromCharCode(...buf.slice(8, 12));
+    expect(riff).toBe("RIFF");
+    expect(wave).toBe("WAVE");
+    // 4800 samples at 48kHz -> 1600 samples at 16kHz -> 44 + 3200 = 3244 bytes
+    expect(buf.length).toBe(3244);
   });
 });

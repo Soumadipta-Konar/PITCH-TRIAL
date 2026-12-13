@@ -276,3 +276,145 @@ export function startDictation(callbacks: DictationCallbacks): DictationHandle |
     },
   };
 }
+
+export function encodeWav16kMonoBytes(samples: Float32Array, sourceRate: number): Uint8Array {
+  const targetRate = 16000;
+  const ratio = sourceRate > targetRate ? sourceRate / targetRate : 1;
+  const outLength = Math.max(1, Math.floor(samples.length / ratio));
+  const buffer = new ArrayBuffer(44 + outLength * 2);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) {
+      view.setUint8(offset + i, s.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + outLength * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, targetRate, true);
+  view.setUint32(28, targetRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, outLength * 2, true);
+
+  let pos = 44;
+  for (let i = 0; i < outLength; i += 1) {
+    const idx = Math.min(samples.length - 1, Math.floor(i * ratio));
+    const clamped = Math.max(-1, Math.min(1, samples[idx] ?? 0));
+    view.setInt16(pos, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    pos += 2;
+  }
+
+  return new Uint8Array(buffer);
+}
+
+export function encodeWav16kMono(samples: Float32Array, sourceRate: number): Blob {
+  const bytes = encodeWav16kMonoBytes(samples, sourceRate);
+  return new Blob([bytes.buffer as ArrayBuffer], { type: "audio/wav" });
+}
+
+export interface WavRecordingHandle {
+  stop: () => Promise<Blob | null>;
+  cancel: () => void;
+}
+
+export async function startWavRecorder(onError: (msg: string) => void): Promise<WavRecordingHandle | null> {
+  if (
+    typeof navigator === "undefined" ||
+    !navigator.mediaDevices ||
+    typeof navigator.mediaDevices.getUserMedia !== "function" ||
+    typeof AudioContext === "undefined"
+  ) {
+    return null;
+  }
+
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    onError("Microphone permission denied or unavailable. Text mode remains active.");
+    return null;
+  }
+
+  const ctx = new AudioContext();
+  const source = ctx.createMediaStreamSource(stream);
+  const processor = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks: Float32Array[] = [];
+
+  processor.onaudioprocess = (ev) => {
+    const input = ev.inputBuffer.getChannelData(0);
+    chunks.push(new Float32Array(input));
+  };
+
+  source.connect(processor);
+  processor.connect(ctx.destination);
+
+  const cleanup = () => {
+    try {
+      processor.disconnect();
+      source.disconnect();
+    } catch {
+      // ignore disconnect failures
+    }
+    stream.getTracks().forEach((t) => t.stop());
+    void ctx.close().catch(() => undefined);
+  };
+
+  return {
+    stop: async () => {
+      cleanup();
+      const total = chunks.reduce((acc, c) => acc + c.length, 0);
+      if (total === 0) return null;
+      const merged = new Float32Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        merged.set(c, offset);
+        offset += c.length;
+      }
+      return encodeWav16kMono(merged, ctx.sampleRate || 16000);
+    },
+    cancel: cleanup,
+  };
+}
+
+export function playAudioBlob(blob: Blob, callbacks?: SpeakCallbacks): () => void {
+  if (typeof window === "undefined" || typeof Audio === "undefined") {
+    callbacks?.onError?.("Audio playback unavailable.");
+    return () => undefined;
+  }
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  let stopped = false;
+
+  const revoke = () => {
+    URL.revokeObjectURL(url);
+  };
+
+  audio.onplay = () => callbacks?.onStart?.();
+  audio.onended = () => {
+    revoke();
+    if (!stopped) callbacks?.onEnd?.();
+  };
+  audio.onerror = () => {
+    revoke();
+    if (!stopped) callbacks?.onError?.("Voice playback failed.");
+  };
+
+  void audio.play().catch(() => {
+    revoke();
+    if (!stopped) callbacks?.onError?.("Browser blocked audio playback. Click again or read text.");
+  });
+
+  return () => {
+    stopped = true;
+    audio.pause();
+    revoke();
+  };
+}

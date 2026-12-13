@@ -71,3 +71,45 @@ def test_adaption_blocks_when_budget_zero_and_baseline_eval_runs() -> None:
     assert "tactical_bluff_accuracy" in report
     assert "by_category" in report
     assert report["adaption_can_execute"] is False
+
+
+def test_adaption_sdk_read_only_quote_and_launch_guard() -> None:
+    class _FakeModel:
+        def __init__(self, mid: str) -> None:
+            self.id = mid
+
+    class _FakeDatasets:
+        def list(self) -> object:
+            return type("D", (), {"datasets": []})()
+
+        def invent(self, **_kwargs: object) -> object:
+            return type("I", (), {"estimated_credits": 10.0, "available_credits": 1250.0})()
+
+    class _FakeTrainingModels:
+        def list(self) -> object:
+            return type("T", (), {"models": [_FakeModel("Qwen/Qwen3.5-9B")]})()
+
+    class _FakeSDK:
+        datasets = _FakeDatasets()
+        training_models = _FakeTrainingModels()
+
+    guard = CreditGuard(offline_mode=False, budgets={"adaption": 0})
+    client = AdaptionClient(
+        api_key="dummy-adaption-test-key",  # pragma: allowlist secret
+        guard=guard,
+        sdk_client=_FakeSDK(),
+    )
+    ro = client.verify_read_only()
+    assert ro.ok
+    assert ro.training_models == ["Qwen/Qwen3.5-9B"]
+
+    quote = client.estimate_invent_cost(dataset_prompt="PitchTrial investor turns", rows=100)
+    assert quote.ok
+    assert quote.estimated_credits == 10.0
+    assert quote.available_credits == 1250.0
+    assert "BUDGET_ADAPTION=0" in quote.reason
+
+    with pytest.raises(BudgetExceededError):
+        client.launch_autoscientist(
+            dataset_id="ds_1", model="Qwen/Qwen3.5-9B", estimated_credits=10.0
+        )

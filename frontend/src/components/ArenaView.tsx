@@ -4,17 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   buildStreamUrl,
+  fetchVoiceStatus,
   getSession,
   runRepoAudit,
   submitFounderTurn,
+  synthesizeInvestorSpeech,
+  transcribeSessionAudio,
   uploadEvidenceFile,
 } from "@/lib/api";
 import {
   getSpeechCapabilities,
+  playAudioBlob,
   speakInvestorMessage,
   startDictation,
+  startWavRecorder,
   stopSpeaking,
   type DictationHandle,
+  type WavRecordingHandle,
 } from "@/lib/speech";
 import {
   formatBps,
@@ -56,12 +62,15 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   const [auditingRepo, setAuditingRepo] = useState(false);
   const [repoAuditResult, setRepoAuditResult] = useState<RepoAuditResult | null>(null);
 
-  // Optional browser Web Speech voice state (strictly OFF by default)
+  // Optional voice state (Gnani Studio + browser Web Speech fallback; strictly OFF by default)
+  const [gnaniAvailable, setGnaniAvailable] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const dictationRef = useRef<DictationHandle | null>(null);
+  const wavRecorderRef = useRef<WavRecordingHandle | null>(null);
+  const stopAudioRef = useRef<(() => void) | null>(null);
   const dictationBaseRef = useRef<string>("");
   const spokenMessageCountRef = useRef<number | null>(null);
 
@@ -124,9 +133,22 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   }, [sessionId]);
 
   useEffect(() => {
+    if (typeof fetchVoiceStatus === "function") {
+      fetchVoiceStatus()
+        .then((st) => {
+          setGnaniAvailable(
+            Boolean(st.gnani_enabled && st.gnani_configured && !st.offline_mode && st.budget_remaining_units > 0),
+          );
+        })
+        .catch(() => setGnaniAvailable(false));
+    }
     return () => {
       dictationRef.current?.stop();
       dictationRef.current = null;
+      wavRecorderRef.current?.cancel();
+      wavRecorderRef.current = null;
+      stopAudioRef.current?.();
+      stopAudioRef.current = null;
       stopSpeaking();
     };
   }, []);
@@ -138,13 +160,16 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
       return;
     }
     const prevCount = spokenMessageCountRef.current;
+    let cancelled = false;
     if (session.messages.length > prevCount && voiceEnabled) {
       const incoming = session.messages.slice(prevCount).filter((m) => m.speaker !== "founder");
       if (incoming.length > 0) {
+        stopAudioRef.current?.();
+        stopAudioRef.current = null;
         stopSpeaking();
       }
-      for (const msg of incoming) {
-        speakInvestorMessage(msg.message, msg.investor_id ?? msg.speaker, {
+      const speakFallback = (msgText: string, investorKey: string) => {
+        speakInvestorMessage(msgText, investorKey, {
           onStart: () => setSpeaking(true),
           onEnd: () => {
             if (
@@ -159,16 +184,57 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
             setVoiceNotice(reason);
           },
         });
+      };
+
+      const latest = incoming[incoming.length - 1];
+      if (
+        latest &&
+        gnaniAvailable &&
+        token &&
+        typeof synthesizeInvestorSpeech === "function"
+      ) {
+        void synthesizeInvestorSpeech(
+          sessionId,
+          token,
+          latest.message,
+          latest.investor_id ?? latest.speaker,
+        ).then((res) => {
+          if (cancelled) return;
+          if (res.used_voice_provider && res.blob) {
+            stopAudioRef.current = playAudioBlob(res.blob, {
+              onStart: () => setSpeaking(true),
+              onEnd: () => setSpeaking(false),
+              onError: (reason) => {
+                setSpeaking(false);
+                setVoiceNotice(reason);
+              },
+            });
+          } else {
+            if (res.fallback_reason) setVoiceNotice(res.fallback_reason);
+            speakFallback(latest.message, latest.investor_id ?? latest.speaker);
+          }
+        });
+      } else {
+        for (const msg of incoming) {
+          speakFallback(msg.message, msg.investor_id ?? msg.speaker);
+        }
       }
     }
     spokenMessageCountRef.current = session.messages.length;
-  }, [session, voiceEnabled]);
+    return () => {
+      cancelled = true;
+    };
+  }, [session, voiceEnabled, gnaniAvailable, sessionId, token]);
 
   function handleToggleVoiceMode() {
     if (voiceEnabled) {
       dictationRef.current?.stop();
       dictationRef.current = null;
+      wavRecorderRef.current?.cancel();
+      wavRecorderRef.current = null;
       setListening(false);
+      stopAudioRef.current?.();
+      stopAudioRef.current = null;
       stopSpeaking();
       setSpeaking(false);
       setVoiceNotice(null);
@@ -176,11 +242,11 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
       return;
     }
     const caps = getSpeechCapabilities();
-    if (!caps.sttSupported && !caps.ttsSupported) {
+    if (!gnaniAvailable && !caps.sttSupported && !caps.ttsSupported) {
       setVoiceNotice(
         "Browser Web Speech API is unavailable here. Text pitching remains fully active.",
       );
-    } else if (!caps.sttSupported) {
+    } else if (!gnaniAvailable && !caps.sttSupported) {
       setVoiceNotice(
         "Microphone dictation is unavailable in this browser; read-aloud TTS remains active.",
       );
@@ -190,14 +256,41 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
     setVoiceEnabled(true);
   }
 
-  function handleToggleDictation() {
+  async function handleToggleDictation() {
     if (listening) {
+      if (wavRecorderRef.current) {
+        const rec = wavRecorderRef.current;
+        wavRecorderRef.current = null;
+        setListening(false);
+        const wavBlob = await rec.stop();
+        if (wavBlob && token && typeof transcribeSessionAudio === "function") {
+          try {
+            const stt = await transcribeSessionAudio(sessionId, token, wavBlob);
+            if (stt.used_voice_provider && stt.text) {
+              setMessage((prev) => (prev.trim() ? `${prev.trim()} ${stt.text}` : stt.text));
+            } else if (stt.fallback_reason) {
+              setVoiceNotice(stt.fallback_reason);
+            }
+          } catch (err: unknown) {
+            setVoiceNotice(err instanceof Error ? err.message : "Gnani transcription failed.");
+          }
+        }
+        return;
+      }
       dictationRef.current?.stop();
       dictationRef.current = null;
       setListening(false);
       return;
     }
     setVoiceNotice(null);
+    if (gnaniAvailable && token && typeof transcribeSessionAudio === "function") {
+      const rec = await startWavRecorder((msg) => setVoiceNotice(msg));
+      if (rec) {
+        wavRecorderRef.current = rec;
+        setListening(true);
+        return;
+      }
+    }
     dictationBaseRef.current = message.trimEnd();
     const handle = startDictation({
       onSessionChange: (sessionTranscript) => {
@@ -221,6 +314,8 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   }
 
   function handleStopSpeaking() {
+    stopAudioRef.current?.();
+    stopAudioRef.current = null;
     stopSpeaking();
     setSpeaking(false);
   }
@@ -230,8 +325,12 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
     if (!session || !token || !message.trim()) return;
     dictationRef.current?.stop();
     dictationRef.current = null;
+    wavRecorderRef.current?.cancel();
+    wavRecorderRef.current = null;
     dictationBaseRef.current = "";
     setListening(false);
+    stopAudioRef.current?.();
+    stopAudioRef.current = null;
     stopSpeaking();
     setSpeaking(false);
     setBusy(true);
@@ -561,7 +660,7 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
                         : "border-arena-border text-arena-muted hover:border-arena-accent hover:text-arena-ink"
                     }`}
                   >
-                    Voice Mode (Browser): {voiceEnabled ? "On" : "Off"}
+                    Voice Mode ({gnaniAvailable ? "Gnani" : "Browser"}): {voiceEnabled ? "On" : "Off"}
                   </button>
 
                   {voiceEnabled && (

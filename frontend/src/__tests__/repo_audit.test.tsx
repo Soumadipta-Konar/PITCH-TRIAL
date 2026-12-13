@@ -79,6 +79,14 @@ vi.mock("../lib/api", () => ({
       ],
     },
   })),
+  fetchVoiceStatus: vi.fn(async () => ({
+    gnani_enabled: false,
+    gnani_configured: false,
+    offline_mode: true,
+    budget_remaining_units: 0,
+  })),
+  transcribeSessionAudio: vi.fn(),
+  synthesizeInvestorSpeech: vi.fn(),
 }));
 
 afterEach(() => {
