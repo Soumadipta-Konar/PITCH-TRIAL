@@ -12,4 +12,15 @@ describe("Next.js security headers (Issue #1: clickjacking protection)", () => {
       value: "DENY",
     });
   });
+
+  it("sets Content-Security-Policy header covering API and Gnani blob media (Issue #3)", async () => {
+    const rules = await nextConfig.headers!();
+    const catchAll = rules.find((r) => r.source === "/(.*)");
+    const csp = catchAll?.headers.find((h) => h.key === "Content-Security-Policy");
+    expect(csp).toBeDefined();
+    expect(csp?.value).toContain("default-src 'self'");
+    expect(csp?.value).toContain("frame-ancestors 'none'");
+    expect(csp?.value).toContain("object-src 'none'");
+    expect(csp?.value).toContain("media-src 'self' blob:");
+  });
 });
