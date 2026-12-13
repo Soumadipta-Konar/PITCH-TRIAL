@@ -1,135 +1,180 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="PitchTrial Adversarial Investment Arena Animated Hero Banner">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 265" role="img" aria-label="PitchTrial Adversarial Investment Arena Animated Hero Banner">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0A0D12"/>
+      <stop offset="0%" stop-color="#090C11"/>
       <stop offset="55%" stop-color="#0E1116"/>
       <stop offset="100%" stop-color="#141A24"/>
     </linearGradient>
-    <radialGradient id="amberGlow" cx="25%" cy="45%" r="55%">
+    <radialGradient id="amberGlow" cx="22%" cy="48%" r="50%">
       <stop offset="0%" stop-color="#C99A3B" stop-opacity="0.22"/>
       <stop offset="100%" stop-color="#0E1116" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="confFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#C99A3B" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#C99A3B" stop-opacity="0.0"/>
-    </linearGradient>
+    <radialGradient id="arenaCoreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E3B555" stop-opacity="0.30"/>
+      <stop offset="65%" stop-color="#38BDF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0E1116" stop-opacity="0"/>
+    </radialGradient>
     <style>
-      .draw-curve {
-        stroke-dasharray: 640;
-        stroke-dashoffset: 640;
-        animation: drawPath 3.4s ease-in-out infinite alternate;
-      }
-      .pulse-dot {
+      .ring-cw {
         transform-box: fill-box;
         transform-origin: center;
-        animation: pulseNode 2.2s ease-in-out infinite;
+        animation: spinCW 14s linear infinite;
       }
-      .pulse-ring {
+      .ring-ccw {
         transform-box: fill-box;
         transform-origin: center;
-        animation: rippleOut 2.2s ease-out infinite;
+        animation: spinCCW 9s linear infinite;
+      }
+      .beam-flow {
+        stroke-dasharray: 6 7;
+        animation: flowIn 0.85s linear infinite;
+      }
+      .sonar-wave {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: sonarOut 2.0s ease-out infinite;
+      }
+      .sonar-wave-2 {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: sonarOut 2.0s ease-out 1.0s infinite;
       }
       .live-blink {
-        animation: blinkLive 1.5s ease-in-out infinite;
+        animation: blinkLive 1.2s ease-in-out infinite;
       }
-      .scan-sweep {
-        animation: sweepX 4.2s ease-in-out infinite alternate;
+      .fight-bar {
+        transform-box: fill-box;
+        transform-origin: left center;
+        animation: barSweep 2.4s ease-in-out infinite alternate;
       }
-      @keyframes drawPath {
-        0% { stroke-dashoffset: 640; }
-        65%, 100% { stroke-dashoffset: 0; }
+      @keyframes spinCW {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
       }
-      @keyframes pulseNode {
-        0%, 100% { transform: scale(1); opacity: 1; }
-        50% { transform: scale(1.25); opacity: 0.85; }
+      @keyframes spinCCW {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
       }
-      @keyframes rippleOut {
-        0% { transform: scale(0.9); opacity: 0.85; }
-        100% { transform: scale(2.4); opacity: 0; }
+      @keyframes flowIn {
+        from { stroke-dashoffset: 26; }
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes sonarOut {
+        0% { transform: scale(0.55); opacity: 0.9; }
+        100% { transform: scale(1.75); opacity: 0; }
       }
       @keyframes blinkLive {
         0%, 100% { opacity: 1; }
         50% { opacity: 0.25; }
       }
-      @keyframes sweepX {
-        0% { transform: translateX(0px); }
-        100% { transform: translateX(460px); }
+      @keyframes barSweep {
+        0% { transform: scaleX(0.35); opacity: 0.6; }
+        100% { transform: scaleX(1); opacity: 1; }
       }
     </style>
   </defs>
 
-  <rect width="1200" height="300" rx="12" fill="url(#bg)"/>
-  <rect width="1200" height="300" rx="12" fill="url(#amberGlow)"/>
-  <rect x="1" y="1" width="1198" height="298" rx="11" fill="none" stroke="#283344" stroke-width="1.5"/>
-
-  <!-- Subtle Technical Grid -->
-  <g stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1">
-    <line x1="600" y1="42" x2="1152" y2="42"/>
-    <line x1="600" y1="92" x2="1152" y2="92"/>
-    <line x1="600" y1="142" x2="1152" y2="142"/>
-    <line x1="600" y1="192" x2="1152" y2="192"/>
-    <line x1="600" y1="242" x2="1152" y2="242"/>
-    <line x1="680" y1="36" x2="680" y2="256"/>
-    <line x1="830" y1="36" x2="830" y2="256"/>
-    <line x1="980" y1="36" x2="980" y2="256"/>
-    <line x1="1130" y1="36" x2="1130" y2="256"/>
-  </g>
-
-  <!-- Offer Threshold Line & Critical Blocker Zone -->
-  <line x1="605" y1="104" x2="1152" y2="104" stroke="#E3B555" stroke-width="1.5" stroke-dasharray="6,6" stroke-opacity="0.85"/>
-  <text x="612" y="94" text-anchor="start" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700">OFFER THRESHOLD (CONFIDENCE ≥ 65 · 0 CRITICAL BLOCKERS)</text>
-
-  <line x1="605" y1="184" x2="1152" y2="184" stroke="#E06C65" stroke-width="1" stroke-dasharray="4,6" stroke-opacity="0.55"/>
-  <text x="1146" y="177" text-anchor="end" fill="#F2B8B5" font-family="ui-monospace, Consolas, monospace" font-size="10" opacity="0.85">CONTRADICTION PENALTY BOUND (-12 / ROUND)</text>
-
-  <!-- Animated Confidence Trajectory Area & Curve -->
-  <path d="M 620 228 C 685 224, 735 204, 790 198 C 845 190, 900 132, 965 112 C 1025 94, 1085 78, 1132 72 L 1132 242 L 620 242 Z" fill="url(#confFill)"/>
-  <path d="M 620 228 C 685 224, 735 204, 790 198 C 845 190, 900 132, 965 112 C 1025 94, 1085 78, 1132 72" fill="none" stroke="#334155" stroke-width="2"/>
-  <path class="draw-curve" d="M 620 228 C 685 224, 735 204, 790 198 C 845 190, 900 132, 965 112 C 1025 94, 1085 78, 1132 72" fill="none" stroke="#E3B555" stroke-width="3.5" stroke-linecap="round"/>
-
-  <!-- Subtle Moving Scan Bar -->
-  <line class="scan-sweep" x1="620" y1="42" x2="620" y2="250" stroke="#E3B555" stroke-opacity="0.22" stroke-width="1.5"/>
-
-  <!-- Investor Policy Checkpoints along Curve -->
-  <g>
-    <circle cx="680" cy="218" r="5" fill="#9AA3B2"/>
-    <text x="680" y="264" text-anchor="middle" fill="#9AA3B2" font-family="ui-monospace, Consolas, monospace" font-size="10">R1 PITCH</text>
-
-    <circle cx="790" cy="198" r="6" fill="#E06C65"/>
-    <text x="790" y="264" text-anchor="middle" fill="#F2B8B5" font-family="ui-monospace, Consolas, monospace" font-size="10">R3 CONTRADICTION</text>
-
-    <circle cx="965" cy="112" r="6" fill="#38BDF8"/>
-    <text x="965" y="264" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, Consolas, monospace" font-size="10">R5 EVIDENCE</text>
-
-    <circle class="pulse-ring" cx="1132" cy="72" r="10" fill="none" stroke="#E3B555" stroke-width="2"/>
-    <circle class="pulse-dot" cx="1132" cy="72" r="6" fill="#E3B555"/>
-    <text x="1116" y="264" text-anchor="middle" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700">R7 TERM SHEET</text>
-  </g>
+  <!-- Outer Canvas -->
+  <rect width="1200" height="265" rx="12" fill="url(#bg)"/>
+  <rect width="1200" height="265" rx="12" fill="url(#amberGlow)"/>
+  <rect x="1" y="1" width="1198" height="263" rx="11" fill="none" stroke="#283344" stroke-width="1.5"/>
 
   <!-- Left Brand Crest & Typography -->
-  <g transform="translate(52, 46)">
-    <!-- Mini PT Logo Emblem -->
-    <rect x="0" y="0" width="64" height="64" rx="14" fill="#141A24" stroke="#E3B555" stroke-width="2.5"/>
-    <line x1="14" y1="18" x2="50" y2="18" stroke="#E3B555" stroke-width="2" stroke-linecap="round"/>
-    <polygon points="32,11 36,18 28,18" fill="#E3B555"/>
-    <text x="32" y="47" text-anchor="middle" fill="#F4F1EA" font-family="Georgia, serif" font-size="24" font-weight="700">P<tspan fill="#E3B555">T</tspan></text>
-
-    <!-- Live Status Pill -->
-    <g transform="translate(82, 8)">
-      <rect x="0" y="0" width="222" height="26" rx="13" fill="#141A24" stroke="#2D394D" stroke-width="1"/>
-      <circle class="live-blink" cx="16" cy="13" r="4.5" fill="#4A8C6B"/>
-      <text x="28" y="17" fill="#D5DCE8" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2">SIMULATION · ZERO LLM MATH</text>
+  <g transform="translate(46, 30)">
+    <!-- PT Tribunal Crest -->
+    <g transform="translate(0, 2)">
+      <rect x="0" y="0" width="58" height="58" rx="12" fill="#131922" stroke="#E3B555" stroke-width="2"/>
+      <line x1="12" y1="18" x2="46" y2="18" stroke="#E3B555" stroke-width="2" stroke-linecap="round"/>
+      <polygon points="29,10 34,18 24,18" fill="#E3B555"/>
+      <text x="29" y="42" text-anchor="middle" fill="#F8F9FA" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-weight="700">PT</text>
     </g>
 
-    <text x="82" y="56" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="2.2">ADVERSARIAL INVESTMENT ARENA</text>
+    <!-- Live Simulation Pill -->
+    <g transform="translate(74, 6)">
+      <rect x="0" y="0" width="212" height="24" rx="12" fill="#131922" stroke="#334155" stroke-width="1"/>
+      <circle class="live-blink" cx="15" cy="12" r="4" fill="#4ADE80"/>
+      <text x="27" y="16" fill="#E2E8F0" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">SIMULATION · ZERO LLM MATH</text>
+    </g>
 
-    <!-- Title -->
-    <text x="0" y="128" fill="#F4F1EA" font-family="Georgia, Cambria, serif" font-size="60" font-weight="700" letter-spacing="-1">PitchTrial</text>
+    <text x="74" y="50" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="2.6">ADVERSARIAL INVESTMENT ARENA</text>
 
-    <!-- Tagline -->
-    <text x="0" y="168" fill="#F4F1EA" font-family="Georgia, Cambria, serif" font-size="23" font-weight="700">Don't ask AI for validation. <tspan fill="#E3B555">Fight for it.</tspan></text>
+    <!-- Main Title -->
+    <text x="0" y="114" fill="#F8FAFC" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="700" letter-spacing="-1">PitchTrial</text>
 
-    <!-- Footer Specs -->
-    <text x="0" y="208" fill="#9AA3B2" font-family="ui-monospace, Consolas, monospace" font-size="12.5">4 Skeptical Agents · Integer INR &amp; BPS Core · Scoped RAG + AST Audit</text>
+    <!-- Tagline + Animated Gold Underline -->
+    <text x="0" y="156" fill="#F1F5F9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700">
+      Don't ask AI for validation. <tspan fill="#E3B555">Fight for it.</tspan>
+    </text>
+    <rect class="fight-bar" x="297" y="164" width="129" height="2.5" rx="1.25" fill="#E3B555"/>
+
+    <!-- Micro Spec Strip -->
+    <line x1="0" y1="184" x2="480" y2="184" stroke="#222C3A" stroke-width="1"/>
+    <text x="0" y="206" fill="#9AA3B2" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="0.4">4 Skeptical Investors · Integer INR &amp; BPS · Scoped RAG + AST Audit</text>
+  </g>
+
+  <!-- Right Panel: The Adversarial Tribunal Radar -->
+  <g>
+    <rect x="576" y="16" width="592" height="233" rx="12" fill="#0B0F16" stroke="#232D3F" stroke-width="1.2"/>
+    <circle cx="872" cy="128" r="88" fill="url(#arenaCoreGlow)"/>
+
+    <!-- Arena Top Status Header -->
+    <circle class="live-blink" cx="766" cy="33" r="3.5" fill="#E3B555"/>
+    <text x="777" y="37" fill="#CBD5E1" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1.6">TRIBUNAL CROSSFIRE · ACTIVE</text>
+
+    <!-- Interrogation Beams (4 Investor Seats -> Founder Core) -->
+    <line class="beam-flow" x1="762" y1="68" x2="826" y2="98" stroke="#E3B555" stroke-width="2" stroke-linecap="round"/>
+    <line class="beam-flow" x1="982" y1="68" x2="918" y2="98" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+    <line class="beam-flow" x1="762" y1="184" x2="826" y2="158" stroke="#F28B82" stroke-width="2" stroke-linecap="round"/>
+    <line class="beam-flow" x1="982" y1="184" x2="918" y2="158" stroke="#4ADE80" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Center Founder Radar Core -->
+    <circle class="sonar-wave" cx="872" cy="128" r="34" fill="none" stroke="#E3B555" stroke-width="1.5"/>
+    <circle class="sonar-wave-2" cx="872" cy="128" r="34" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+
+    <circle class="ring-cw" cx="872" cy="128" r="54" fill="none" stroke="#E3B555" stroke-opacity="0.65" stroke-width="1.6" stroke-dasharray="18 8 4 8"/>
+    <circle class="ring-ccw" cx="872" cy="128" r="40" fill="none" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="1.4" stroke-dasharray="10 6"/>
+
+    <circle cx="872" cy="128" r="29" fill="#131922" stroke="#E3B555" stroke-width="1.8"/>
+    <text x="872" y="124" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1">PITCH</text>
+    <text x="872" y="138" text-anchor="middle" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700">₹1.5Cr · 8%</text>
+
+    <!-- Bottom Center Gate Spec -->
+    <text x="872" y="232" text-anchor="middle" fill="#9AA3B2" font-family="ui-monospace, Consolas, monospace" font-size="10" letter-spacing="0.8">OFFER GATE: CONFIDENCE ≥ 65 · 0 CRITICAL BLOCKERS</text>
+
+    <!-- Seat 1 (Top-Left): Financial Skeptic -->
+    <g transform="translate(592, 46)">
+      <rect x="0" y="0" width="170" height="44" rx="8" fill="#131922" stroke="#E3B555" stroke-opacity="0.55" stroke-width="1.2"/>
+      <rect x="0" y="7" width="3.5" height="30" rx="1.5" fill="#E3B555"/>
+      <circle class="live-blink" cx="154" cy="13" r="3" fill="#E3B555"/>
+      <text x="14" y="19" fill="#F8FAFC" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">Nandini Rao</text>
+      <text x="14" y="34" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700">FINANCIAL SKEPTIC</text>
+    </g>
+
+    <!-- Seat 2 (Top-Right): Technical Skeptic -->
+    <g transform="translate(982, 46)">
+      <rect x="0" y="0" width="170" height="44" rx="8" fill="#131922" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.2"/>
+      <rect x="166.5" y="7" width="3.5" height="30" rx="1.5" fill="#38BDF8"/>
+      <circle class="live-blink" cx="16" cy="13" r="3" fill="#38BDF8"/>
+      <text x="26" y="19" fill="#F8FAFC" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">Kabir Sen</text>
+      <text x="26" y="34" fill="#7DD3FC" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700">TECHNICAL SKEPTIC</text>
+    </g>
+
+    <!-- Seat 3 (Bottom-Left): Market Detective -->
+    <g transform="translate(592, 162)">
+      <rect x="0" y="0" width="170" height="44" rx="8" fill="#131922" stroke="#F28B82" stroke-opacity="0.55" stroke-width="1.2"/>
+      <rect x="0" y="7" width="3.5" height="30" rx="1.5" fill="#F28B82"/>
+      <circle class="live-blink" cx="154" cy="13" r="3" fill="#F28B82"/>
+      <text x="14" y="19" fill="#F8FAFC" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">Ishita Bose</text>
+      <text x="14" y="34" fill="#F2B8B5" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700">MARKET DETECTIVE</text>
+    </g>
+
+    <!-- Seat 4 (Bottom-Right): Predatory Negotiator -->
+    <g transform="translate(982, 162)">
+      <rect x="0" y="0" width="170" height="44" rx="8" fill="#131922" stroke="#4ADE80" stroke-opacity="0.55" stroke-width="1.2"/>
+      <rect x="166.5" y="7" width="3.5" height="30" rx="1.5" fill="#4ADE80"/>
+      <circle class="live-blink" cx="16" cy="13" r="3" fill="#4ADE80"/>
+      <text x="26" y="19" fill="#F8FAFC" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">Vikram Mehta</text>
+      <text x="26" y="34" fill="#86EFAC" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700">PREDATORY SHARK</text>
+    </g>
   </g>
 </svg>

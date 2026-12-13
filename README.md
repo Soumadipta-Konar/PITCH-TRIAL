@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  <a href="https://pitch-trail.vercel.app/"><img src="https://readme-typing-svg.demolab.com/?font=JetBrains+Mono&size=15&duration=2800&pause=700&color=E3B555&center=true&vCenter=true&width=900&lines=Don't+ask+AI+for+validation.+Fight+for+it.;4+Skeptical+Investor+Policies%3A+Financial+%C2%B7+Technical+%C2%B7+Market+%C2%B7+Predatory;Deterministic+Core%3A+Integer+INR+%26+Equity+Basis+Points+(Zero+LLM+Math);Evidence-Gated+Persuasion%2C+Contradiction+Detection+%26+Static+AST+Repo+Audit" alt="PitchTrial Animated Typing Tagline"></a>
+</p>
+
+<p align="center">
   <a href="https://pitch-trail.vercel.app/"><img src="https://img.shields.io/badge/Live%20App-pitch--trail.vercel.app-0E1116?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App on Vercel"></a>
   <a href="https://pitch-trial.onrender.com/health"><img src="https://img.shields.io/badge/API%20Status-Live%20on%20Render-4A8C6B?style=for-the-badge&logo=render&logoColor=white" alt="FastAPI Backend on Render"></a>
   <a href="https://github.com/Soumadipta-Konar/PITCH-TRIAL/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Secret%20Scan%20%7C%20Pytest%20%7C%20Vitest-15803D?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI Status"></a>
@@ -15,16 +19,11 @@
 
 <h1 align="center">PitchTrial — Adversarial Investment Arena</h1>
 <p align="center">
-  <b>Don't ask AI for validation. Fight for it.</b><br/>
   A stateful, adversarial multi-agent startup pitch simulation where skeptical AI investors enforce hidden agendas, finite budgets, persistent objections, evidence-gated persuasion, and deterministic deal math.
 </p>
 <p align="center">
   <b>Live App:</b> <a href="https://pitch-trail.vercel.app/">https://pitch-trail.vercel.app/</a> (Next.js on Vercel) &bull;
   <b>Backend API:</b> <a href="https://pitch-trial.onrender.com/health">https://pitch-trial.onrender.com/health</a> (FastAPI on Render)
-</p>
-
-<p align="center">
-  <img src="https://readme-typing-svg.demolab.com/?font=JetBrains+Mono&size=15&pause=1200&color=E3B555&center=true&vCenter=true&width=900&lines=Don't+ask+AI+for+validation.+Fight+for+it.;4+Skeptical+Investor+Policies%3A+Financial+%C2%B7+Technical+%C2%B7+Market+%C2%B7+Predatory;Deterministic+Core%3A+Integer+INR+%26+Equity+Basis+Points+(Zero+LLM+Math);Evidence-Gated+Persuasion%2C+Contradiction+Detection+%26+Static+AST+Repo+Audit" alt="PitchTrial Animated Typing Tagline">
 </p>
 
 ## Launch Video & Live UI Preview
