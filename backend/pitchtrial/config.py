@@ -9,9 +9,10 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -27,7 +28,9 @@ class Settings(BaseSettings):
     pitchtrial_env: str = Field(default="development")
     pitchtrial_offline_mode: bool = Field(default=True)
     pitchtrial_log_level: str = Field(default="INFO")
-    pitchtrial_cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    pitchtrial_cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:3000"]
+    )
     pitchtrial_sqlite_path: Path = Field(default=Path("data/runtime/pitchtrial.db"))
     pitchtrial_checkpoint_db_path: Path = Field(default=Path("data/runtime/checkpoints.db"))
     pitchtrial_simulation_config_path: Path = Field(default=Path("config/simulation.yaml"))
