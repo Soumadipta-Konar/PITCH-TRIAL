@@ -41,6 +41,7 @@ from pitchtrial.engine.events import (
     AdjustConfidenceAction,
     AdvancePhaseAction,
     AdvanceRoundAction,
+    AttachEvidenceAction,
     CorrectClaimAction,
     CounterOfferAction,
     EndInvestorParticipationAction,
@@ -54,6 +55,7 @@ from pitchtrial.engine.events import (
     ResolveObjectionAction,
     WithdrawOfferAction,
 )
+from pitchtrial.engine.models import ClaimStatus, InvestorStatus
 from pitchtrial.evidence import (
     EvidenceStore,
     chunk_document,
@@ -503,10 +505,11 @@ class ArenaOrchestrator:
                 ),
             )
 
+        boosted_investors: set[str] = set()
         if supplied:
-            # Resolve open non-critical or addressed objections linked to defense evidence.
+            # Resolve open or addressed objections linked to supplied defense evidence.
             for obj in list(state.objections.values()):
-                if obj.state == ObjectionState.OPEN:
+                if obj.state in {ObjectionState.OPEN, ObjectionState.ADDRESSED}:
                     state, events_json, _ = _apply_and_record(
                         state,
                         events_json,
@@ -517,7 +520,7 @@ class ArenaOrchestrator:
                             concession_note="Supporting evidence supplied by founder.",
                         ),
                     )
-                    state, events_json, _ = _apply_and_record(
+                    res_gain = _apply_and_record(
                         state,
                         events_json,
                         AdjustConfidenceAction(
@@ -528,6 +531,50 @@ class ArenaOrchestrator:
                             resolved_objection_ids=(obj.id,),
                         ),
                     )
+                    state, events_json, _ = res_gain
+                    boosted_investors.add(obj.investor_id)
+
+            # Proactively validate unverified active claims supported by supplied primary docs.
+            primary_ev_id = supplied[0]
+            primary_ev = state.evidence.get(primary_ev_id)
+            if primary_ev is not None:
+                supported_any = False
+                for cid, claim in list(state.claims.items()):
+                    if claim.status == ClaimStatus.UNVERIFIED:
+                        state, events_json, err_att = _apply_and_record(
+                            state,
+                            events_json,
+                            AttachEvidenceAction(
+                                evidence=primary_ev,
+                                target_claim_id=cid,
+                                support_kind="supports",
+                            ),
+                        )
+                        if err_att is None:
+                            supported_any = True
+                if supported_any:
+                    gain = state.config.confidence.gain_per_supported_evidence
+                    for iid, inv in state.investors.items():
+                        if iid in boosted_investors or inv.status != InvestorStatus.PARTICIPATING:
+                            continue
+                        has_critical = any(
+                            o.investor_id == iid
+                            and o.severity == ObjectionSeverity.CRITICAL
+                            and o.state in {ObjectionState.OPEN, ObjectionState.ADDRESSED}
+                            for o in state.objections.values()
+                        )
+                        if has_critical:
+                            continue
+                        state, events_json, _ = _apply_and_record(
+                            state,
+                            events_json,
+                            AdjustConfidenceAction(
+                                investor_id=iid,
+                                delta=gain,
+                                reason_kind="supported_evidence",
+                                evidence_refs=tuple(supplied[:2]),
+                            ),
+                        )
         return {"session_state_json": _dump_state(state), "events_json": events_json}
 
     def _node_route_turn(self, gstate: GraphState) -> dict[str, Any]:

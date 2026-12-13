@@ -37,11 +37,58 @@ interface ArenaViewProps {
 
 const POSTURE_STYLES: Record<string, string> = {
   skeptical: "border-arena-danger/50 bg-arena-danger/15 text-[#f2b8b5]",
-  wavering: "border-arena-border bg-arena-ground text-arena-muted",
-  leaning_in: "border-arena-accent/50 bg-arena-accent/15 text-arena-accent",
-  committed: "border-arena-success/50 bg-arena-success/15 text-[#98d4b4]",
+  wavering: "border-arena-accent/50 bg-arena-accent/15 text-arena-accent",
+  leaning_in: "border-arena-success/50 bg-arena-success/15 text-[#98d4b4]",
+  committed: "border-arena-success bg-arena-success/25 text-[#b7f0d0]",
   withdrawn: "border-arena-border bg-arena-ground/40 text-arena-muted line-through",
 };
+
+const POSTURE_PROGRESS: Record<string, { pct: number; bar: string }> = {
+  skeptical: { pct: 28, bar: "bg-arena-danger/80" },
+  wavering: { pct: 54, bar: "bg-arena-accent" },
+  leaning_in: { pct: 78, bar: "bg-arena-success" },
+  committed: { pct: 100, bar: "bg-[#6fd09b]" },
+  withdrawn: { pct: 0, bar: "bg-arena-muted/30" },
+};
+
+const INVESTOR_THEME: Record<string, { initials: string; ring: string; topBorder: string; leftBorder: string }> = {
+  fin_skeptic: {
+    initials: "NR",
+    ring: "border-arena-accent/60 bg-arena-accent/15 text-arena-accent",
+    topBorder: "border-t-2 border-t-arena-accent",
+    leftBorder: "border-l-2 border-l-arena-accent",
+  },
+  market_detective: {
+    initials: "IB",
+    ring: "border-sky-400/50 bg-sky-400/15 text-sky-300",
+    topBorder: "border-t-2 border-t-sky-400",
+    leftBorder: "border-l-2 border-l-sky-400",
+  },
+  tech_skeptic: {
+    initials: "KS",
+    ring: "border-violet-400/50 bg-violet-400/15 text-violet-300",
+    topBorder: "border-t-2 border-t-violet-400",
+    leftBorder: "border-l-2 border-l-violet-400",
+  },
+  predatory_neg: {
+    initials: "RM",
+    ring: "border-arena-danger/60 bg-arena-danger/15 text-[#f2b8b5]",
+    topBorder: "border-t-2 border-t-arena-danger",
+    leftBorder: "border-l-2 border-l-arena-danger",
+  },
+};
+
+const PHASE_STEPS: { id: string; label: string }[] = [
+  { id: "onboarding", label: "Onboard" },
+  { id: "opening_pitch", label: "Pitch" },
+  { id: "investor_assessment", label: "Assess" },
+  { id: "cross_examination", label: "Cross-Exam" },
+  { id: "founder_defense", label: "Defense" },
+  { id: "investor_deliberation", label: "Deliberate" },
+  { id: "negotiation", label: "Negotiate" },
+  { id: "verdict", label: "Verdict" },
+  { id: "debrief", label: "Debrief" },
+];
 
 export function ArenaView({ sessionId }: ArenaViewProps) {
   const [token, setToken] = useState<string>("");
@@ -469,16 +516,30 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
   const liveOffers = session.offers.filter(
     (o) => o.status === "proposed" || o.status === "countered",
   );
+  const supportedClaims = session.claims.filter((c) => c.status === "supported").length;
+  const contradictedClaims = session.claims.filter((c) => c.status === "contradicted").length;
+  const leaningCount = session.investors.filter(
+    (inv) => inv.posture === "leaning_in" || inv.posture === "committed",
+  ).length;
+  const criticalTotal = openObjections.filter((o) => o.severity === "critical").length;
+  const equityPct = Math.min(100, Math.round((session.total_equity_committed_bps / 4900) * 100));
+  const currentPhaseIdx = Math.max(
+    0,
+    PHASE_STEPS.findIndex((p) => p.id === session.phase),
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       {/* Arena Status Header */}
-      <header className="rounded-xl border border-arena-border bg-arena-navy p-5">
+      <header className="rounded-xl border border-arena-border bg-arena-navy p-5 shadow-lg shadow-black/25">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded border border-arena-accent/60 bg-arena-accent/15 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-arena-accent">
                 Simulation
+              </span>
+              <span className="rounded border border-arena-success/50 bg-arena-success/15 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-[#98d4b4]">
+                v2 War Room
               </span>
               {mockMode && (
                 <span className="rounded border border-arena-border bg-arena-ground px-2 py-0.5 font-mono text-[11px] text-arena-muted">
@@ -488,7 +549,16 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
               <span className="font-mono text-xs text-arena-muted">
                 Round {session.round}/{session.max_rounds} · {session.phase.replaceAll("_", " ")}
               </span>
-              <span className="font-mono text-[11px] text-arena-muted">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-arena-muted">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    streamStatus === "live"
+                      ? "bg-[#6fd09b]"
+                      : streamStatus === "connecting"
+                        ? "bg-arena-accent"
+                        : "bg-arena-danger"
+                  }`}
+                />
                 Stream: {streamStatus}
               </span>
             </div>
@@ -522,11 +592,98 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
           </div>
         </div>
 
+        {/* Phase Timeline Stepper */}
+        <div
+          aria-label="Session Phase Progression"
+          className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-9"
+        >
+          {PHASE_STEPS.map((step, i) => {
+            const isCurrent = i === currentPhaseIdx;
+            const isPast = i < currentPhaseIdx;
+            return (
+              <div
+                key={step.id}
+                className={`rounded border px-2 py-1 text-center font-mono text-[10px] uppercase tracking-wider ${
+                  isCurrent
+                    ? "border-arena-accent bg-arena-accent/20 text-arena-accent font-semibold"
+                    : isPast
+                      ? "border-arena-success/40 bg-arena-success/10 text-[#98d4b4]"
+                      : "border-arena-border/50 bg-arena-ground/40 text-arena-muted/60"
+                }`}
+              >
+                {step.label}
+              </div>
+            );
+          })}
+        </div>
+
         {/* Always-visible next action guidance */}
-        <div className="mt-4 rounded-md border border-arena-accent/30 bg-arena-ground/80 px-4 py-2.5 text-xs text-arena-ink">
+        <div className="mt-3 rounded-md border border-arena-accent/35 bg-arena-ground/80 px-4 py-2.5 text-xs text-arena-ink">
           {getNextActionGuidance(session)}
         </div>
       </header>
+
+      {/* Live Diligence & Deal Telemetry Strip */}
+      <section aria-label="Arena Telemetry" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-lg border border-arena-border bg-arena-navy px-4 py-3">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-arena-muted">
+            Claims Audited
+          </p>
+          <p className="mt-1 font-editorial text-xl text-arena-ink">
+            {supportedClaims}/{session.claims.length}{" "}
+            <span className="font-mono text-xs text-[#98d4b4]">verified</span>
+          </p>
+          {contradictedClaims > 0 && (
+            <p className="mt-0.5 font-mono text-[11px] text-[#f2b8b5]">
+              {contradictedClaims} contradiction{contradictedClaims > 1 ? "s" : ""} active
+            </p>
+          )}
+        </div>
+
+        <div className="rounded-lg border border-arena-border bg-arena-navy px-4 py-3">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-arena-muted">
+            Linked Evidence
+          </p>
+          <p className="mt-1 font-editorial text-xl text-arena-ink">
+            {session.evidence.length}{" "}
+            <span className="font-mono text-xs text-arena-muted">
+              {session.evidence.length === 1 ? "record" : "records"}
+            </span>
+          </p>
+          <p className="mt-0.5 font-mono text-[11px] text-arena-muted">
+            {session.founder.authorized_repo ? "Repo audit enabled" : "Upload docs below"}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-arena-border bg-arena-navy px-4 py-3">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-arena-muted">
+            Panel Sentiment
+          </p>
+          <p className="mt-1 font-editorial text-xl text-arena-ink">
+            {leaningCount}/{session.investors.length}{" "}
+            <span className="font-mono text-xs text-arena-muted">leaning in</span>
+          </p>
+          <p
+            className={`mt-0.5 font-mono text-[11px] ${
+              criticalTotal > 0 ? "text-[#f2b8b5]" : "text-arena-muted"
+            }`}
+          >
+            {criticalTotal > 0 ? `${criticalTotal} critical blocker` : `${openObjections.length} open items`}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-arena-border bg-arena-navy px-4 py-3">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-arena-muted">
+            Equity Cap (49% MVP)
+          </p>
+          <p className="mt-1 font-editorial text-xl text-arena-ink">
+            {formatBps(session.total_equity_committed_bps)}
+          </p>
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-arena-ground">
+            <div className="h-full bg-arena-accent transition-all" style={{ width: `${equityPct}%` }} />
+          </div>
+        </div>
+      </section>
 
       {error && (
         <div
@@ -538,32 +695,77 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
       )}
 
       {/* Investor Panel Cards */}
-      <section aria-label="Investor Panel" className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-        {session.investors.map((inv) => (
-          <article
-            key={inv.id}
-            className="rounded-lg border border-arena-border bg-arena-navy p-4 flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-editorial text-lg text-arena-ink">{inv.name}</h2>
-                  <p className="font-mono text-xs text-arena-accent">{inv.role}</p>
+      <section aria-label="Investor Panel" className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+        {session.investors.map((inv) => {
+          const openObjs = session.objections.filter(
+            (o) =>
+              o.investor_id === inv.id &&
+              (o.state === "open" || o.state === "addressed"),
+          );
+          const criticalCount = openObjs.filter((o) => o.severity === "critical").length;
+          const theme = INVESTOR_THEME[inv.id] ?? INVESTOR_THEME.fin_skeptic;
+          const prog = POSTURE_PROGRESS[inv.posture] ?? POSTURE_PROGRESS.skeptical;
+          return (
+            <article
+              key={inv.id}
+              className={`rounded-lg border border-arena-border ${theme.topBorder} bg-arena-navy p-4 flex flex-col justify-between shadow-md shadow-black/20`}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold ${theme.ring}`}
+                    >
+                      {theme.initials}
+                    </span>
+                    <div>
+                      <h2 className="font-editorial text-lg leading-tight text-arena-ink">
+                        {inv.name}
+                      </h2>
+                      <p className="font-mono text-xs text-arena-accent">{inv.role}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                      POSTURE_STYLES[inv.posture] ?? POSTURE_STYLES.wavering
+                    }`}
+                  >
+                    {inv.posture.replaceAll("_", " ")}
+                  </span>
                 </div>
-                <span
-                  className={`rounded border px-2 py-0.5 font-mono text-[11px] uppercase ${
-                    POSTURE_STYLES[inv.posture] ?? POSTURE_STYLES.wavering
-                  }`}
-                >
-                  {inv.posture.replaceAll("_", " ")}
-                </span>
+                <p className="mt-3 text-xs leading-relaxed text-arena-muted">
+                  {inv.public_persona}
+                </p>
               </div>
-              <p className="mt-2.5 text-xs leading-relaxed text-arena-muted">
-                {inv.public_persona}
-              </p>
-            </div>
-          </article>
-        ))}
+              <div className="mt-3 pt-2.5 border-t border-arena-border/60 space-y-2">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-arena-ground">
+                  <div
+                    className={`h-full transition-all ${prog.bar}`}
+                    style={{ width: `${prog.pct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-arena-muted">Status: {inv.status}</span>
+                  {criticalCount > 0 ? (
+                    <span className="rounded border border-arena-danger/50 bg-arena-danger/15 px-2 py-0.5 text-[#f2b8b5]">
+                      {criticalCount} critical blocker{criticalCount > 1 ? "s" : ""}
+                    </span>
+                  ) : openObjs.length > 0 ? (
+                    <span className="rounded border border-arena-accent/50 bg-arena-accent/15 px-2 py-0.5 text-arena-accent">
+                      {openObjs.length} open objection{openObjs.length > 1 ? "s" : ""}
+                    </span>
+                  ) : inv.posture === "committed" || inv.posture === "leaning_in" ? (
+                    <span className="rounded border border-arena-success/50 bg-arena-success/15 px-2 py-0.5 text-[#98d4b4]">
+                      Diligence clear
+                    </span>
+                  ) : (
+                    <span className="text-arena-muted">Monitoring claims</span>
+                  )}
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </section>
 
       {/* Main Arena Grid: Exchange + Right Rail */}
@@ -588,13 +790,16 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
             ) : (
               session.messages.map((msg, idx) => {
                 const isFounder = msg.speaker === "founder";
+                const invTheme = !isFounder
+                  ? INVESTOR_THEME[msg.investor_id ?? msg.speaker] ?? INVESTOR_THEME.fin_skeptic
+                  : null;
                 return (
                   <div
                     key={idx}
                     className={`rounded-lg border p-4 ${
                       isFounder
                         ? "ml-6 border-arena-accent/35 bg-arena-ground"
-                        : "mr-4 border-arena-border bg-[#10151E]"
+                        : `mr-4 border-arena-border ${invTheme?.leftBorder ?? ""} bg-[#10151E]`
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -662,6 +867,26 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
                   >
                     Voice Mode ({gnaniAvailable ? "Gnani" : "Browser"}): {voiceEnabled ? "On" : "Off"}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMessage(
+                        session.messages.length === 0
+                          ? "We generate ₹1.20 crore TTM revenue across 11 active pilots with ₹42,000 CAC, 2-month payback, and an offline SQLite WAL sync engine backed by Mumbai PostgreSQL RBAC."
+                          : "Addressing unit economics and reconciliation: audited TTM operating cost is ₹70 lakh, net operating profit is ₹45.94 lakh, and all 11 partner bank settlements are uploaded.",
+                      )
+                    }
+                    className="rounded border border-arena-accent/50 bg-arena-accent/10 px-2.5 py-1.5 text-xs font-medium text-arena-accent hover:bg-arena-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent"
+                  >
+                    {session.messages.length === 0 ? "Insert Sample Pitch" : "Insert Defense Template"}
+                  </button>
+
+                  {session.evidence.length > 0 && (
+                    <span className="rounded border border-arena-success/50 bg-arena-success/15 px-2 py-1 font-mono text-[11px] text-[#98d4b4]">
+                      {session.evidence.length} evidence linked
+                    </span>
+                  )}
 
                   {voiceEnabled && (
                     <>

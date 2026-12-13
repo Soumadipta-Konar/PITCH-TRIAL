@@ -6,6 +6,7 @@ not scatter os.environ lookups.
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 
@@ -66,6 +67,22 @@ class Settings(BaseSettings):
     adaption_api_key: SecretStr = Field(default=SecretStr(""))
     adaption_base_url: str = Field(default="https://api.prod.adaptionlabs.ai")
     adaption_chat_model: str = Field(default="deepseek-v4.1-flash-1017")
+
+    @field_validator("pitchtrial_cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    return [str(item).strip().rstrip("/") for item in parsed if str(item).strip()]
+            return [part.strip().rstrip("/") for part in raw.split(",") if part.strip()]
+        if isinstance(value, list):
+            return [str(item).strip().rstrip("/") for item in value if str(item).strip()]
+        return value
 
     @field_validator(
         "budget_groq",

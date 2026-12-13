@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: pitchtrial-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: pitchtrial-runtime-data
+      mountPath: /app/data/runtime
+      sizeGB: 2
+    envVars:
+      - key: PITCHTRIAL_ENV
+        value: production
+      - key: PITCHTRIAL_OFFLINE_MODE
+        value: "false"
+      - key: PITCHTRIAL_SQLITE_PATH
+        value: /app/data/runtime/pitchtrial.db
+      - key: PITCHTRIAL_CHECKPOINT_DB_PATH
+        value: /app/data/runtime/checkpoints.db
+      - key: PITCHTRIAL_SIMULATION_CONFIG_PATH
+        value: /app/config/simulation.yaml
+      - key: PITCHTRIAL_REPO_AUDIT_ROOT
+        value: /app/backend/tests/fixtures/repos
+      - key: PITCHTRIAL_CORS_ORIGINS
+        sync: false
+      - key: ADAPTION_API_KEY
+        sync: false
+      - key: ADAPTION_CHAT_MODEL
+        value: deepseek-v4.1-flash-1017
+      - key: BUDGET_ADAPTION
+        value: "400"
+      - key: PRUNE_API_KEY
+        sync: false
+      - key: BUDGET_PRUNE
+        value: "50000"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: BUDGET_GROQ
+        value: "50000"
+      - key: ENABLE_VOICE_GNANI
+        value: "true"
+      - key: GNANI_API_KEY
+        sync: false
+      - key: BUDGET_GNANI
+        value: "100000"
+      - key: OLLAMA_MODEL
+        value: ""
