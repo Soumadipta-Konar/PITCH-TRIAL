@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from collections import defaultdict
@@ -13,9 +14,7 @@ if str(ROOT) not in sys.path:
 
 from pitchtrial.config import Settings
 from pitchtrial.llm.guard import CreditGuard
-from pitchtrial.llm.provider import generate_structured_with_repair
 from pitchtrial.llm.router import ProviderRouter
-from pitchtrial.llm.schemas import InvestorTurnEnvelope
 
 from training.adaption_client import AdaptionClient
 from training.dataset import build_splits
@@ -42,24 +41,20 @@ def run_baseline_eval(*, use_live_provider: bool = False) -> dict[str, object]:
                 "role": "system",
                 "content": (
                     f"You are {ex.investor_id} on PitchTrial. Return ONLY JSON matching "
-                    "InvestorTurnEnvelope with action_type in "
-                    "[ask_question, challenge_claim, request_evidence, retrieve_evidence, "
-                    "respond_to_investor, propose_offer, request_clarification]."
+                    '{"action":{"action_type":"<ask_question|challenge_claim|request_evidence|'
+                    'retrieve_evidence|respond_to_investor|propose_offer|request_clarification>",'
+                    f'"investor_id":"{ex.investor_id}","target_ids":[],"message":"...",'
+                    '"rationale":"...","tactical_bluff":false,"cited_evidence_ids":[],'
+                    '"presents_factual_evidence":false},"inferred_notes":[]}. '
+                    "challenge_claim requires claim_id & severity (minor/major/critical); "
+                    "request_evidence requires requested_artifact; retrieve_evidence requires "
+                    "query; respond_to_investor requires recipient_investor_id; "
+                    "propose_offer requires amount_inr (int) & equity_bps (int)."
                 ),
             },
             {"role": "user", "content": ex.prompt},
         ]
-        if router.providers:
-            env, meta = generate_structured_with_repair(
-                router.providers[0],
-                msgs,
-                InvestorTurnEnvelope,
-                f"eval_baseline:{ex.id}",
-                max_tokens=600,
-                disable_cache=True,
-            )
-        else:
-            env, meta = router.generate_investor_turn(ex.investor_id, msgs, purpose=f"eval:{ex.id}")
+        env, meta = router.generate_investor_turn(ex.investor_id, msgs, purpose=f"eval:{ex.id}")
         provider_used = meta.provider
         schema_valid += 1
         cat_totals[ex.category] += 1
@@ -88,4 +83,11 @@ def run_baseline_eval(*, use_live_provider: bool = False) -> dict[str, object]:
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_baseline_eval(use_live_provider=False), indent=2))
+    parser = argparse.ArgumentParser(description="PitchTrial Stage 09 evaluation runner")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Evaluate active live provider chain from Settings instead of deterministic # MOCK",
+    )
+    args = parser.parse_args()
+    print(json.dumps(run_baseline_eval(use_live_provider=args.live), indent=2))

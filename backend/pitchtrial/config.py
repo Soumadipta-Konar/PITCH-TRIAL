@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     gnani_tts_url: str = Field(default="https://api.vachana.ai/api/v1/tts/inference")
     adaption_api_key: SecretStr = Field(default=SecretStr(""))
     adaption_base_url: str = Field(default="https://api.prod.adaptionlabs.ai")
+    adaption_chat_model: str = Field(default="gemma-4-26b-a4b-it")
 
     @field_validator(
         "budget_groq",

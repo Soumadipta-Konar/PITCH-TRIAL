@@ -123,6 +123,21 @@ class ProviderRouter:
         chain: list[LLMProvider] = []
 
         if not settings.pitchtrial_offline_mode:
+            if (
+                settings.adaption_api_key.get_secret_value()
+                and settings.adaption_chat_model
+                and settings.budget_adaption > 0
+            ):
+                chain.append(
+                    OpenAICompatProvider(
+                        provider_name="adaption",
+                        base_url=f"{settings.adaption_base_url.rstrip('/')}/api/v1",
+                        api_key=settings.adaption_api_key.get_secret_value(),
+                        model_name=settings.adaption_chat_model,
+                        guard=active_guard,
+                        transport=transport,
+                    )
+                )
             if settings.prune_api_key.get_secret_value() and settings.budget_prune > 0:
                 chain.append(
                     OpenAICompatProvider(

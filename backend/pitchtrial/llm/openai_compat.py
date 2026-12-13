@@ -80,11 +80,13 @@ class OpenAICompatProvider:
     ) -> tuple[str, LLMCallMetadata]:
         if not self.model_name:
             raise ProviderError(f"Model name not configured for provider '{self.provider_name}'.")
-        if self.provider_name in {"groq", "featherless", "prune"} and not self._api_key:
+        if self.provider_name in {"groq", "featherless", "prune", "adaption"} and not self._api_key:
             raise ProviderError(f"Missing API key for provider '{self.provider_name}'.")
 
-        estimated_units = max(
-            200, sum(len(m.get("content", "")) // 3 for m in messages) + max_tokens
+        estimated_units = (
+            1
+            if self.provider_name == "adaption"
+            else max(200, sum(len(m.get("content", "")) // 3 for m in messages) + max_tokens)
         )
         self.guard.check_or_raise(self.provider_name, estimated_units, purpose)
 
@@ -117,11 +119,16 @@ class OpenAICompatProvider:
                 prompt_toks = usage.get("prompt_tokens")
                 comp_toks = usage.get("completion_tokens")
                 total_toks = usage.get("total_tokens")
+                recorded_units = (
+                    1
+                    if self.provider_name == "adaption"
+                    else (total_toks if isinstance(total_toks, int) else None)
+                )
                 self.guard.record(
                     self.provider_name,
                     purpose,
                     estimated_units,
-                    total_toks if isinstance(total_toks, int) else None,
+                    recorded_units,
                     latency_ms=latency_ms,
                     model=self.model_name,
                 )
