@@ -4,12 +4,8 @@ services:
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     healthCheckPath: /health
-    disk:
-      name: pitchtrial-runtime-data
-      mountPath: /app/data/runtime
-      sizeGB: 2
     envVars:
       - key: PITCHTRIAL_ENV
         value: production
