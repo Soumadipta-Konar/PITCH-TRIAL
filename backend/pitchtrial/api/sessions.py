@@ -652,14 +652,16 @@ def build_session_router(service: SessionService) -> APIRouter:
                 cursor = ev["id"]
                 yield f"id: {ev['id']}\nevent: {ev['event']}\ndata: {ev['data']}\n\n"
             yield ": heartbeat\n\n"
-            for _ in range(2):
+            for tick in range(40):
                 if await request.is_disconnected():
                     break
-                await asyncio.sleep(0.25)
+                await asyncio.sleep(0.5)
                 new_events = service.list_sse_since(session_id, cursor)
                 for ev in new_events:
                     cursor = ev["id"]
                     yield f"id: {ev['id']}\nevent: {ev['event']}\ndata: {ev['data']}\n\n"
+                if tick > 0 and tick % 20 == 0:
+                    yield ": heartbeat\n\n"
 
         return StreamingResponse(event_generator(), media_type="text/event-stream")
 

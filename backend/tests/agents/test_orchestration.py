@@ -318,3 +318,50 @@ def test_domain_aligned_routing_and_phase_filtered_prompt_assembly() -> None:
         in msgs[0]["content"]
     )
 
+
+def test_proactive_evidence_supports_unverified_claims_and_boosts_confidence(
+    tmp_path: Path,
+) -> None:
+    from pitchtrial.engine.events import AttachEvidenceAction
+    from pitchtrial.engine.models import ClaimStatus, Evidence, ReliabilityClass
+    from pitchtrial.engine.state_machine import apply
+
+    orch, store = _make_orchestrator(tmp_path, FakePanelProvider())
+    try:
+        orch.start_session(
+            session_id="sess-proactive-ev",
+            founder=FounderProfile(
+                startup_name="FinCo",
+                summary="FPO credit ledger",
+                funding_ask_inr=10_000_000,
+                equity_offered_bps=800,
+            ),
+        )
+        gcfg = {"configurable": {"thread_id": "sess-proactive-ev"}}
+        st = orch.get_state("sess-proactive-ev")
+        ev = Evidence(
+            id="EV_BANK_1",
+            source_type="doc",
+            source_reference="bank_settlement.txt",
+            excerpt_locator="chunk_0",
+            retrieval_timestamp="2026-12-13T07:00:00Z",
+            provenance_hash="sha256:bank1234",
+            reliability_class=ReliabilityClass.PRIMARY_DOC,
+            summary="Audited bank settlement INR 1.20 Cr TTM.",
+        )
+        st = apply(st, AttachEvidenceAction(evidence=ev)).state
+        orch.graph.update_state(gcfg, {"session_state_json": st.model_dump(mode="json")})
+
+        snap = orch.run_founder_turn(
+            "sess-proactive-ev",
+            "Monthly revenue is ₹10 lakh backed by audited bank settlements.",
+            action_kind="pitch",
+            supplied_evidence_ids=["EV_BANK_1"],
+        )
+        assert any(c["status"] == str(ClaimStatus.SUPPORTED) for c in snap["claims"])
+        updated = orch.get_state("sess-proactive-ev")
+        assert updated.investors["fin_skeptic"].confidence > 35
+    finally:
+        orch.close()
+        store.close()
+

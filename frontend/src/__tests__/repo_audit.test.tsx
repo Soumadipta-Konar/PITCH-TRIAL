@@ -122,6 +122,7 @@ describe("ArenaView Ledger Static Repo Audit", () => {
       expect(screen.getByText("Uncertain Inferences")).toBeTruthy();
       expect(screen.getByText(/synchronous HTTP\/client calls/i)).toBeTruthy();
       expect(screen.getByText("EV_REPO_abc123")).toBeTruthy();
+      expect(screen.getByText("1 evidence linked")).toBeTruthy();
     });
   });
 });

@@ -539,31 +539,57 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
 
       {/* Investor Panel Cards */}
       <section aria-label="Investor Panel" className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-        {session.investors.map((inv) => (
-          <article
-            key={inv.id}
-            className="rounded-lg border border-arena-border bg-arena-navy p-4 flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-editorial text-lg text-arena-ink">{inv.name}</h2>
-                  <p className="font-mono text-xs text-arena-accent">{inv.role}</p>
+        {session.investors.map((inv) => {
+          const openObjs = session.objections.filter(
+            (o) =>
+              o.investor_id === inv.id &&
+              (o.state === "open" || o.state === "addressed"),
+          );
+          const criticalCount = openObjs.filter((o) => o.severity === "critical").length;
+          return (
+            <article
+              key={inv.id}
+              className="rounded-lg border border-arena-border bg-arena-navy p-4 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-editorial text-lg text-arena-ink">{inv.name}</h2>
+                    <p className="font-mono text-xs text-arena-accent">{inv.role}</p>
+                  </div>
+                  <span
+                    className={`rounded border px-2 py-0.5 font-mono text-[11px] uppercase ${
+                      POSTURE_STYLES[inv.posture] ?? POSTURE_STYLES.wavering
+                    }`}
+                  >
+                    {inv.posture.replaceAll("_", " ")}
+                  </span>
                 </div>
-                <span
-                  className={`rounded border px-2 py-0.5 font-mono text-[11px] uppercase ${
-                    POSTURE_STYLES[inv.posture] ?? POSTURE_STYLES.wavering
-                  }`}
-                >
-                  {inv.posture.replaceAll("_", " ")}
-                </span>
+                <p className="mt-2.5 text-xs leading-relaxed text-arena-muted">
+                  {inv.public_persona}
+                </p>
               </div>
-              <p className="mt-2.5 text-xs leading-relaxed text-arena-muted">
-                {inv.public_persona}
-              </p>
-            </div>
-          </article>
-        ))}
+              <div className="mt-3 pt-2.5 border-t border-arena-border/60 flex items-center justify-between text-[11px] font-mono">
+                <span className="text-arena-muted">Status: {inv.status}</span>
+                {criticalCount > 0 ? (
+                  <span className="rounded border border-arena-danger/50 bg-arena-danger/10 px-2 py-0.5 text-[#f2b8b5]">
+                    {criticalCount} critical blocker{criticalCount > 1 ? "s" : ""}
+                  </span>
+                ) : openObjs.length > 0 ? (
+                  <span className="rounded border border-arena-warning/50 bg-arena-warning/10 px-2 py-0.5 text-arena-warning">
+                    {openObjs.length} open objection{openObjs.length > 1 ? "s" : ""}
+                  </span>
+                ) : inv.posture === "committed" || inv.posture === "leaning_in" ? (
+                  <span className="rounded border border-arena-emerald/50 bg-arena-emerald/10 px-2 py-0.5 text-[#86efac]">
+                    Diligence clear
+                  </span>
+                ) : (
+                  <span className="text-arena-muted">Monitoring claims</span>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </section>
 
       {/* Main Arena Grid: Exchange + Right Rail */}
@@ -662,6 +688,26 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
                   >
                     Voice Mode ({gnaniAvailable ? "Gnani" : "Browser"}): {voiceEnabled ? "On" : "Off"}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMessage(
+                        session.messages.length === 0
+                          ? "We generate ₹1.20 crore TTM revenue across 11 active pilots with ₹42,000 CAC, 2-month payback, and an offline SQLite WAL sync engine backed by Mumbai PostgreSQL RBAC."
+                          : "Addressing unit economics and reconciliation: audited TTM operating cost is ₹70 lakh, net operating profit is ₹45.94 lakh, and all 11 partner bank settlements are uploaded.",
+                      )
+                    }
+                    className="rounded border border-arena-border px-2.5 py-1.5 text-xs text-arena-muted hover:border-arena-accent hover:text-arena-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent"
+                  >
+                    {session.messages.length === 0 ? "Insert Sample Pitch" : "Insert Defense Template"}
+                  </button>
+
+                  {session.evidence.length > 0 && (
+                    <span className="rounded border border-arena-emerald/40 bg-arena-emerald/10 px-2 py-1 font-mono text-[11px] text-[#86efac]">
+                      {session.evidence.length} evidence linked
+                    </span>
+                  )}
 
                   {voiceEnabled && (
                     <>
