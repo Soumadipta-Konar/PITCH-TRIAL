@@ -135,8 +135,8 @@
     <circle class="ring-ccw" cx="872" cy="128" r="40" fill="none" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="1.4" stroke-dasharray="10 6"/>
 
     <circle cx="872" cy="128" r="29" fill="#131922" stroke="#E3B555" stroke-width="1.8"/>
-    <text x="872" y="124" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1">PITCH</text>
-    <text x="872" y="138" text-anchor="middle" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700">₹1.5Cr · 8%</text>
+    <text x="872" y="124" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="9" font-weight="700" letter-spacing="0.8">FOUNDER</text>
+    <text x="872" y="137" text-anchor="middle" fill="#E3B555" font-family="ui-monospace, Consolas, monospace" font-size="8.2" font-weight="700" letter-spacing="0.4">INR · BPS</text>
 
     <!-- Bottom Center Gate Spec -->
     <text x="872" y="232" text-anchor="middle" fill="#9AA3B2" font-family="ui-monospace, Consolas, monospace" font-size="10" letter-spacing="0.8">OFFER GATE: CONFIDENCE ≥ 65 · 0 CRITICAL BLOCKERS</text>
