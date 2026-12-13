@@ -1,0 +1,39 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .flash-plane {
+      position: absolute;
+      inset: 0;
+      background: #f4f1ea;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-flash" data-width="1920" data-height="1080">
+    <div id="flash-clip" class="clip" data-start="0" data-duration="0.48" data-layout-ignore>
+      <div id="flash-plane" class="flash-plane" data-layout-ignore></div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#flash-plane",
+      { opacity: 0 },
+      { opacity: 0.92, duration: 0.22, ease: "power2.in" },
+      0,
+    );
+    tl.fromTo(
+      "#flash-plane",
+      { opacity: 0.92 },
+      { opacity: 0, duration: 0.25, ease: "power2.out", immediateRender: false },
+      0.22,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene-flash"] = tl;
+  </script>
+</template>

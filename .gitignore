@@ -53,3 +53,12 @@ quarantine/
 Thumbs.db
 .vscode/
 .idea/
+
+# Video temp, logs & render caches
+tempfiles/
+.agents/
+*.log
+.hyperframes/
+video/composition/.cache/
+video/composition/dist/
+

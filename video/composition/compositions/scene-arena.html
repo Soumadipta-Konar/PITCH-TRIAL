@@ -1,0 +1,230 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0e1116;
+      font-family: "Inter", sans-serif;
+    }
+    .arena-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle 680px at 66% 52%,
+        rgba(201, 154, 59, 0.14),
+        rgba(14, 17, 22, 0) 75%
+      );
+      pointer-events: none;
+    }
+    .arena-layout {
+      position: absolute;
+      inset: 0;
+      padding: 76px 96px;
+      display: grid;
+      grid-template-columns: 600px 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .arena-hud {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 4;
+    }
+    .hud-kicker {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e3b555;
+    }
+    .hud-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.14;
+      color: #f4f1ea;
+    }
+    .callout-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .callout-card {
+      background: #141a24;
+      border: 1px solid #2c384b;
+      border-left: 5px solid #e3b555;
+      border-radius: 10px;
+      padding: 16px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .callout-label {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #e3b555;
+    }
+    .callout-val {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #f4f1ea;
+    }
+    .arena-viewport {
+      position: relative;
+      height: 820px;
+      border-radius: 18px;
+      border: 1px solid #2e3b50;
+      background: #0b0e13;
+      overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+    }
+    .screen-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .screen-img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-arena" data-width="1920" data-height="1080">
+    <div class="arena-glow" data-layout-ignore></div>
+    <div id="arena-stage" class="arena-layout">
+      <div class="arena-hud">
+        <div id="hud-head-clip" class="clip" data-start="0" data-duration="11.85">
+          <div>
+            <p class="hud-kicker">THE ARENA · LIVE APP</p>
+            <h2 class="hud-title">Set real terms. Defend live objections.</h2>
+          </div>
+        </div>
+
+        <div class="callout-list">
+          <div id="callout-1-clip" class="clip" data-start="0.55" data-duration="11.2">
+            <div id="callout-1" class="callout-card">
+              <span class="callout-label" data-layout-ignore>Onboarding Terms</span>
+              <span class="callout-val">₹1.50 Cr Ask · 8.00% (800 bps)</span>
+            </div>
+          </div>
+
+          <div id="callout-2-clip" class="clip" data-start="1.75" data-duration="10.0">
+            <div id="callout-2" class="callout-card">
+              <span class="callout-label" data-layout-ignore>Valuation &amp; Stage</span>
+              <span class="callout-val">₹18.75 Cr Post-Money · Seed</span>
+            </div>
+          </div>
+
+          <div id="callout-3-clip" class="clip" data-start="3.05" data-duration="8.7">
+            <div id="callout-3" class="callout-card">
+              <span class="callout-label" data-layout-ignore>Scrutiny Difficulty</span>
+              <span class="callout-val">Standard → Demanding → Adversarial</span>
+            </div>
+          </div>
+
+          <div id="callout-4-clip" class="clip" data-start="5.8" data-duration="5.9">
+            <div id="callout-4" class="callout-card">
+              <span class="callout-label" data-layout-ignore>Live War Room</span>
+              <span class="callout-val">Persistent objections. Optional repo URL.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arena-viewport">
+        <div id="shot-onboard-clip" class="clip" data-start="0" data-duration="5.85">
+          <div id="shot-onboard-wrap" class="screen-layer">
+            <img
+              id="shot-onboard-img"
+              class="screen-img"
+              src="assets/images/ui_onboarding_full.png"
+              alt="PitchTrial onboarding screen showing ask, equity bps, stage, and adversarial scrutiny"
+            />
+          </div>
+        </div>
+
+        <div id="shot-live-clip" class="clip" data-start="5.55" data-duration="6.35">
+          <div id="shot-live-wrap" class="screen-layer">
+            <img
+              id="shot-live-img"
+              class="screen-img"
+              src="assets/images/ui_arena_live_objections.png"
+              alt="PitchTrial live 4-investor War Room showing open investor objections"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#arena-stage",
+      { opacity: 0, scale: 0.96, filter: "blur(6px)" },
+      { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.45, ease: "expo.out" },
+      0.0,
+    );
+
+    tl.fromTo(
+      "#shot-onboard-img",
+      { scale: 1.0, y: 12 },
+      { scale: 1.07, y: -64, duration: 5.7, ease: "power1.inOut" },
+      0.05,
+    );
+
+    const callouts = [
+      ["#callout-1", 0.55],
+      ["#callout-2", 1.75],
+      ["#callout-3", 3.05],
+      ["#callout-4", 5.8],
+    ];
+    for (const [sel, at] of callouts) {
+      tl.fromTo(
+        sel,
+        { opacity: 0, x: -24, filter: "blur(4px)" },
+        { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" },
+        at,
+      );
+    }
+
+    tl.fromTo(
+      "#shot-onboard-wrap",
+      { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(10px)", duration: 0.35, ease: "power2.inOut" },
+      5.5,
+    );
+    tl.fromTo(
+      "#shot-live-wrap",
+      { opacity: 0, filter: "blur(10px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power3.out" },
+      5.55,
+    );
+    tl.fromTo(
+      "#shot-live-img",
+      { scale: 1.07, y: 0 },
+      { scale: 1.01, y: -36, duration: 6.2, ease: "power1.inOut" },
+      5.55,
+    );
+
+    tl.fromTo(
+      "#arena-stage",
+      { opacity: 1 },
+      { opacity: 0.18, duration: 0.2, ease: "power2.in", immediateRender: false },
+      11.78,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene-arena"] = tl;
+  </script>
+</template>

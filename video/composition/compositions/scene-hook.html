@@ -1,0 +1,145 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0e1116;
+      font-family: "Inter", sans-serif;
+    }
+    .hook-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle 560px at 50% 52%,
+        rgba(201, 154, 59, 0.24),
+        rgba(14, 17, 22, 0) 72%
+      );
+      pointer-events: none;
+    }
+    .hook-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 108px 160px;
+      text-align: center;
+    }
+    .hook-eyebrow {
+      font-family: "Inter", sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #e3b555;
+      margin-bottom: 32px;
+    }
+    .hook-typed-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 76px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #f4f1ea;
+    }
+    .hook-typed-mask {
+      display: inline-block;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .hook-cursor {
+      display: inline-block;
+      width: 4px;
+      height: 70px;
+      margin-left: 10px;
+      background: #e3b555;
+    }
+    .hook-punch {
+      margin-top: 28px;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 114px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: #e3b555;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-hook" data-width="1920" data-height="1080">
+    <div id="hook-glow-layer" class="hook-glow" data-layout-ignore></div>
+    <div id="hook-stage-wrap" class="hook-stage">
+      <div id="hook-eyebrow" class="clip" data-start="0" data-duration="4.95">
+        <p class="hook-eyebrow">PITCHTRIAL · ADVERSARIAL INVESTMENT ARENA</p>
+      </div>
+
+      <div id="hook-typed-clip" class="clip" data-start="0" data-duration="4.95">
+        <div class="hook-typed-row">
+          <span id="hook-typed-text" class="hook-typed-mask">Don't ask AI for validation.</span>
+          <span id="hook-caret" class="hook-cursor" data-layout-ignore></span>
+        </div>
+      </div>
+
+      <div id="hook-punch-clip" class="clip" data-start="2.7" data-duration="2.25">
+        <h1 id="hook-punch-text" class="hook-punch">Fight for it.</h1>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Eyebrow visible from frame 0 with subtle rise
+    tl.fromTo(
+      "#hook-eyebrow p",
+      { opacity: 0.85, y: 8 },
+      { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" },
+      0,
+    );
+
+    // Typewriter wipe across 1.75s synced with keystroke SFX
+    tl.fromTo(
+      "#hook-typed-text",
+      { clipPath: "inset(0 92% 0 0)" },
+      { clipPath: "inset(0 0% 0 0)", duration: 1.75, ease: "steps(26)" },
+      0.2,
+    );
+
+    tl.fromTo(
+      "#hook-glow-layer",
+      { opacity: 0.55, scale: 0.94 },
+      { opacity: 1, scale: 1.05, duration: 0.55, ease: "expo.out" },
+      2.7,
+    );
+
+    tl.fromTo(
+      "#hook-caret",
+      { opacity: 1 },
+      { opacity: 0, duration: 0.15, ease: "power2.out" },
+      2.6,
+    );
+
+    // Beat-locked hero punch: "Fight for it."
+    tl.fromTo(
+      "#hook-punch-text",
+      { opacity: 0, scale: 1.1, filter: "blur(10px)" },
+      { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.42, ease: "expo.out" },
+      2.73,
+    );
+
+    // Whip-pan smear exit to Scene 2
+    tl.fromTo(
+      "#hook-stage-wrap",
+      { x: 0, opacity: 1, filter: "blur(0px)" },
+      { x: -160, opacity: 0, filter: "blur(14px)", duration: 0.24, ease: "power3.in" },
+      4.74,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene-hook"] = tl;
+  </script>
+</template>

@@ -1,0 +1,1 @@
+Don't ask AI for validation. Fight for it. Built PitchTrial — a simulated adversarial pitch arena where skeptical AI investors with hidden agendas, finite budgets, persistent objections, and deterministic deal rules grill your startup before real investors do: https://pitch-trail.vercel.app/ (Simulation · Not financial advice)

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="PitchTrial Logo">
+  <defs>
+    <radialGradient id="pt-glow" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#222b3b" />
+      <stop offset="100%" stop-color="#141a24" />
+    </radialGradient>
+    <linearGradient id="pt-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0c869" />
+      <stop offset="100%" stop-color="#c99a3b" />
+    </linearGradient>
+  </defs>
+  <!-- Outer dark crest -->
+  <rect x="14" y="14" width="228" height="228" rx="44" fill="url(#pt-glow)" stroke="url(#pt-gold)" stroke-width="5" />
+  <!-- Inner hairline trial frame -->
+  <rect x="28" y="28" width="200" height="200" rx="32" fill="none" stroke="#c99a3b" stroke-opacity="0.28" stroke-width="1.5" />
+  <!-- Balanced scale / arena podium + bold geometric P T monogram -->
+  <!-- Crossbar & fulcrum accent (Trial + Capital Discipline) -->
+  <path d="M58 70 H198" stroke="#e3b555" stroke-width="4" stroke-linecap="round" />
+  <polygon points="128,54 136,68 120,68" fill="#e3b555" />
+  <!-- Geometric 'P' pillar -->
+  <path d="M72 184 V94 H104 C122 94 132 104 132 120 C132 136 122 146 104 146 H88 V184 Z M88 110 V130 H102 C110 130 115 126 115 120 C115 114 110 110 102 110 Z" fill="#f4f1ea" />
+  <!-- Geometric 'T' pillar in amber gold -->
+  <path d="M138 94 H192 V111 H173 V184 H157 V111 H138 Z" fill="url(#pt-gold)" />
+  <!-- Bottom deterministic baseline bar -->
+  <path d="M72 198 H184" stroke="#c99a3b" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round" />
+</svg>

@@ -1,0 +1,112 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0e1116;
+      font-family: "Inter", sans-serif;
+    }
+    .stakes-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle 760px at 30% 50%,
+        rgba(201, 154, 59, 0.14),
+        rgba(14, 17, 22, 0) 74%
+      );
+      pointer-events: none;
+    }
+    .stakes-frame {
+      position: absolute;
+      inset: 0;
+      padding: 108px 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+    }
+    .stakes-kicker {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e3b555;
+      margin-bottom: 10px;
+    }
+    .stake-line {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 74px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #f4f1ea;
+      padding-left: 28px;
+      border-left: 5px solid #2e3b50;
+    }
+    .stake-line-final {
+      color: #e3b555;
+      border-left-color: #e3b555;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-stakes" data-width="1920" data-height="1080">
+    <div class="stakes-glow" data-layout-ignore></div>
+    <div id="stakes-wrap" class="stakes-frame" data-hold>
+      <div id="stakes-kicker-clip" class="clip" data-start="0" data-duration="8.9">
+        <p id="stakes-kicker" class="stakes-kicker">ENGINE INVARIANTS · ZERO LLM MATH</p>
+      </div>
+
+      <div id="stake-1-clip" class="clip" data-start="0.3" data-duration="8.6">
+        <h2 id="stake-1" class="stake-line">Hidden agendas.</h2>
+      </div>
+
+      <div id="stake-2-clip" class="clip" data-start="1.8" data-duration="7.1">
+        <h2 id="stake-2" class="stake-line">Finite budgets.</h2>
+      </div>
+
+      <div id="stake-3-clip" class="clip" data-start="3.3" data-duration="5.6">
+        <h2 id="stake-3" class="stake-line">Persistent objections.</h2>
+      </div>
+
+      <div id="stake-4-clip" class="clip" data-start="4.8" data-duration="4.1">
+        <h2 id="stake-4" class="stake-line stake-line-final" data-hold>Deterministic deal rules.</h2>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#stakes-kicker",
+      { opacity: 0, x: -16 },
+      { opacity: 1, x: 0, duration: 0.28, ease: "power3.out" },
+      0.08,
+    );
+
+    const lines = [
+      ["#stake-1", 0.35],
+      ["#stake-2", 1.85],
+      ["#stake-3", 3.35],
+      ["#stake-4", 4.85],
+    ];
+    for (const [sel, at] of lines) {
+      tl.fromTo(
+        sel,
+        { opacity: 0, x: -42, scale: 1.03, filter: "blur(8px)" },
+        { opacity: 1, x: 0, scale: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out" },
+        at,
+      );
+    }
+
+    tl.fromTo(
+      "#stakes-wrap",
+      { y: 0, opacity: 1, filter: "blur(0px)" },
+      { y: -32, opacity: 0, filter: "blur(10px)", duration: 0.28, ease: "power3.in" },
+      8.7,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene-stakes"] = tl;
+  </script>
+</template>

@@ -1,0 +1,166 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0e1116;
+      font-family: "Inter", sans-serif;
+    }
+    .problem-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle 640px at 50% 42%,
+        rgba(200, 82, 75, 0.16),
+        rgba(14, 17, 22, 0) 72%
+      );
+      pointer-events: none;
+    }
+    .problem-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 150px;
+      gap: 44px;
+    }
+    .sycophant-card {
+      position: relative;
+      width: 1220px;
+      border-radius: 16px;
+      border: 1px solid #2b3547;
+      background: #141a24;
+      padding: 36px 44px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+    }
+    .chat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .chat-user {
+      align-self: flex-end;
+      background: #1d2636;
+      border: 1px solid #324056;
+      border-radius: 12px;
+      padding: 16px 24px;
+      font-size: 28px;
+      color: #f4f1ea;
+    }
+    .chat-ai {
+      align-self: flex-start;
+      background: #10151e;
+      border: 1px solid #253042;
+      border-radius: 12px;
+      padding: 18px 26px;
+      font-size: 29px;
+      line-height: 1.4;
+      color: #d0d7e3;
+    }
+    .stamp-badge {
+      position: absolute;
+      right: 40px;
+      bottom: 30px;
+      border: 2px solid #e06c65;
+      background: #281519;
+      color: #f4f1ea;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 12px 22px;
+      border-radius: 8px;
+    }
+    .problem-headline-box {
+      text-align: center;
+      max-width: 1440px;
+    }
+    .problem-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1.14;
+      color: #f4f1ea;
+    }
+    .problem-sub {
+      margin-top: 20px;
+      font-size: 30px;
+      font-weight: 500;
+      color: #e3b555;
+      letter-spacing: 0.01em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-problem" data-width="1920" data-height="1080">
+    <div class="problem-glow" data-layout-ignore></div>
+    <div id="problem-stage" class="problem-wrap">
+      <div id="sycophant-clip" class="clip" data-start="0" data-duration="6.9">
+        <div id="sycophant-card" class="sycophant-card">
+          <div id="chat-body" class="chat-row">
+            <div class="chat-user">"We have ₹5L MRR and zero competitors."</div>
+            <div class="chat-ai">"Great idea! Investors will love it."</div>
+          </div>
+          <div id="reject-stamp" class="stamp-badge">NO PUSHBACK · NO MATH</div>
+        </div>
+      </div>
+
+      <div id="problem-copy-clip" class="clip" data-start="2.4" data-duration="4.5">
+        <div class="problem-headline-box">
+          <h2 id="problem-title" class="problem-title">
+            Every chatbot tells founders what they want to hear.
+          </h2>
+          <p id="problem-sub" class="problem-sub">
+            Zero math checks. Zero skeptical cross-examination.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Whip-pan arrival matching Scene 1 exit
+    tl.fromTo(
+      "#problem-stage",
+      { x: 140, opacity: 0, filter: "blur(12px)" },
+      { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.34, ease: "power4.out" },
+      0.0,
+    );
+
+    tl.fromTo(
+      "#reject-stamp",
+      { opacity: 0, scale: 1.28, y: -14 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: "power4.out" },
+      2.1,
+    );
+
+    tl.fromTo(
+      "#chat-body",
+      { opacity: 1 },
+      { opacity: 0.72, duration: 0.35, ease: "power2.out" },
+      2.15,
+    );
+
+    // Masked line wipe + blur resolve for main statement
+    tl.fromTo(
+      "#problem-title",
+      { opacity: 0, clipPath: "inset(0 100% 0 0)", filter: "blur(6px)" },
+      { opacity: 1, clipPath: "inset(0 0% 0 0)", filter: "blur(0px)", duration: 0.58, ease: "power3.out" },
+      2.45,
+    );
+
+    tl.fromTo(
+      "#problem-sub",
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" },
+      3.5,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["scene-problem"] = tl;
+  </script>
+</template>
