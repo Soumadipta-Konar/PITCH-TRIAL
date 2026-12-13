@@ -32,4 +32,13 @@ describe("Next.js security headers (Issue #1: clickjacking protection)", () => {
       value: "nosniff",
     });
   });
+
+  it("sets Permissions-Policy preserving self microphone for voice mode (Issue #5)", async () => {
+    const rules = await nextConfig.headers!();
+    const catchAll = rules.find((r) => r.source === "/(.*)");
+    expect(catchAll?.headers).toContainEqual({
+      key: "Permissions-Policy",
+      value: "camera=(), geolocation=(), microphone=(self)",
+    });
+  });
 });
