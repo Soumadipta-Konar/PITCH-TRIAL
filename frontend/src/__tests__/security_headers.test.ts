@@ -41,4 +41,13 @@ describe("Next.js security headers (Issue #1: clickjacking protection)", () => {
       value: "camera=(), geolocation=(), microphone=(self)",
     });
   });
+
+  it("sets Referrer-Policy header on all routes (Batch 2 Issue #1)", async () => {
+    const rules = await nextConfig.headers!();
+    const catchAll = rules.find((r) => r.source === "/(.*)");
+    expect(catchAll?.headers).toContainEqual({
+      key: "Referrer-Policy",
+      value: "strict-origin-when-cross-origin",
+    });
+  });
 });
