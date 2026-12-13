@@ -136,6 +136,36 @@ class AdaptionClient:
         except (ImportError, OSError, ValueError, RuntimeError, httpx.HTTPError) as exc:
             return AdaptionQuote(ok=False, reason=f"Adaption estimate failed: {type(exc).__name__}")
 
+    def upload_raw_jsonl(
+        self,
+        path: str | Any,
+        *,
+        name: str,
+        wait_seconds: float = 90.0,
+    ) -> str:
+        """Upload a prompt/completion JSONL file in raw mode ($0) and await readiness."""
+        if self.guard.offline_mode:
+            raise BudgetExceededError(
+                "PITCHTRIAL_OFFLINE_MODE=true blocks remote Adaption dataset upload."
+            )
+        if not self._api_key:
+            raise BudgetExceededError("Missing ADAPTION_API_KEY (HA-007).")
+        sdk = self._get_sdk()
+        up = sdk.datasets.upload_file(
+            path,
+            name=name,
+            processing_mode="raw",
+            column_mapping={"prompt": "prompt", "completion": "completion"},
+        )
+        sdk.datasets.wait_for_completion(up.dataset_id, timeout=wait_seconds)
+        return str(up.dataset_id)
+
+    def get_autoscientist_run(self, experiment_id: str) -> Any:
+        """Fetch current status & metrics of an AutoScientist run ($0 read call)."""
+        if not self._api_key:
+            raise BudgetExceededError("Missing ADAPTION_API_KEY (HA-007).")
+        return self._get_sdk().autoscientist.get(experiment_id)
+
     def launch_autoscientist(
         self,
         *,
@@ -143,7 +173,10 @@ class AdaptionClient:
         model: str,
         estimated_credits: float,
         training_method: str = "instruction",
-        data_format: str = "chat",
+        data_format: str = "instruction",
+        column_mapping: dict[str, str] | None = None,
+        max_iterations: int = 1,
+        idempotency_key: str | None = None,
     ) -> Any:
         """Launch AutoScientist training strictly after CreditGuard unit/credit approval."""
         units = max(1, math.ceil(estimated_credits))
@@ -151,12 +184,20 @@ class AdaptionClient:
         if not self._api_key:
             raise BudgetExceededError("Missing ADAPTION_API_KEY (HA-007).")
         sdk = self._get_sdk()
-        run = sdk.autoscientist.create(
-            dataset_id=dataset_id,
-            model=model,
-            training_method=training_method,
-            data_format=data_format,
-        )
+        kwargs: dict[str, Any] = {
+            "dataset_id": dataset_id,
+            "model": model,
+            "training_method": training_method,
+            "data_format": data_format,
+            "max_iterations": max_iterations,
+            "augmentation_domain_rows": 0,
+            "augmentation_general_rows": 0,
+        }
+        if column_mapping:
+            kwargs["column_mapping"] = column_mapping
+        if idempotency_key:
+            kwargs["idempotency_key"] = idempotency_key
+        run = sdk.autoscientist.create(**kwargs)
         self.guard.record("adaption", "autoscientist_train", units, units, model=model)
         return run
 

@@ -15,7 +15,9 @@ if str(ROOT) not in sys.path:
 from training.adaption_client import AdaptionClient  # noqa: E402
 from training.dataset import (  # noqa: E402
     TrainingExample,
+    build_expanded_sft_corpus,
     build_splits,
+    export_adaption_raw_jsonl,
     export_jsonl_splits,
     export_sft_jsonl,
     verify_no_leakage,
@@ -53,6 +55,17 @@ def test_train_eval_splits_have_zero_leakage_and_valid_sft_export(tmp_path: Path
         row = json.loads(line)
         assert [m["role"] for m in row["messages"]] == ["system", "user", "assistant"]
         InvestorTurnEnvelope.model_validate_json(row["messages"][2]["content"])
+
+    expanded = build_expanded_sft_corpus()
+    assert len(expanded) == 1024
+    verify_no_leakage(expanded, eval_set)
+    raw_t, _ = export_adaption_raw_jsonl(tmp_path, expanded=True)
+    raw_lines = raw_t.read_text(encoding="utf-8").splitlines()
+    assert len(raw_lines) == 1024
+    for line in raw_lines[:50] + raw_lines[-10:]:
+        row = json.loads(line)
+        assert "prompt" in row and "completion" in row
+        InvestorTurnEnvelope.model_validate_json(row["completion"])
 
 
 def test_adaption_blocks_when_budget_zero_and_baseline_eval_runs() -> None:
