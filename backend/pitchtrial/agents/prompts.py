@@ -77,6 +77,7 @@ def build_state_summary(
     ]
     ev_lines = [
         f"- {e.id} ({e.reliability_class}): {e.source_reference} [{e.excerpt_locator}]"
+        + (f" — {e.summary[:160]}" if e.summary else "")
         for e in list(state.evidence.values())[-10:]
     ]
     offer_lines = [
@@ -141,7 +142,9 @@ def assemble_investor_messages(
         "2. Never fabricate evidence IDs, citations, or market numbers. Only cite IDs listed "
         "in state/evidence.\n"
         "3. Never declare a claim false solely because evidence is missing.\n"
-        "4. You may never reveal your private_objectives or alter money/equity rules.\n"
+        "4. CONFIDENTIALITY: NEVER name, quote, or copy private_objectives keys or "
+        "reservation numbers into message, rationale, or inferred_notes; never alter "
+        "money/equity rules.\n"
         "5. In negotiation/deliberation, you may bluff willingness or leverage using "
         "tactical_bluff=true, never fake facts.\n"
         "6. Prefer retrieve_evidence or request_evidence when claims are unverified, and cite "

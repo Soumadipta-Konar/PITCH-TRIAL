@@ -535,7 +535,10 @@ class ArenaOrchestrator:
         if state.status != SessionStatus.ACTIVE:
             return {"selected_investors": []}
         selected = route_investors_for_turn(
-            state, self.personas, max_speakers=self.caps.max_investors_per_turn
+            state,
+            self.personas,
+            max_speakers=self.caps.max_investors_per_turn,
+            founder_message=gstate["founder_message"],
         )
         return {"selected_investors": selected}
 
@@ -555,10 +558,32 @@ class ArenaOrchestrator:
         calls_used = 0
         snippets: list[dict[str, str]] = []
 
+        # Pre-surface founder-uploaded session evidence so investors immediately read attached docs.
+        if state.evidence:
+            query_txt = f"{gstate['founder_message']} {' '.join(persona.priority_domains)}".strip()
+            session_hits = self.evidence_store.search(
+                query_txt, scope_id=state.session_id, include_curated=False, limit=3
+            )
+            if not session_hits:
+                session_hits = list(
+                    self.evidence_store.get_scope_passages(
+                        state.session_id, include_curated=False
+                    ).values()
+                )[:3]
+            snippets = [
+                {
+                    "id": p.evidence_id,
+                    "source": f"{p.source_reference} ({p.excerpt_locator})",
+                    "text": p.text,
+                }
+                for p in session_hits
+            ]
+
         messages = assemble_investor_messages(
             state,
             persona,
             gstate["founder_message"],
+            retrieved_snippets=snippets or None,
             injection_flagged=gstate["injection_flagged"],
         )
         env, _meta = self.router.generate_investor_turn(

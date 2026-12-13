@@ -110,11 +110,21 @@ def serialize_public_session(
             entry["budget_remaining_inr"] = inv.budget_remaining_inr
         investors_payload.append(entry)
 
+    private_key_tokens = {
+        str(k) for inv in state.investors.values() for k in inv.private_objectives
+    }
     sanitized_messages: list[dict[str, Any]] = []
     for msg in messages or []:
         m = dict(msg)
         if not is_debrief:
             m.pop("tactical_bluff", None)
+            m.pop("rationale", None)
+            if isinstance(m.get("inferred_notes"), list) and private_key_tokens:
+                m["inferred_notes"] = [
+                    note
+                    for note in m["inferred_notes"]
+                    if not any(tok in str(note) for tok in private_key_tokens)
+                ]
         sanitized_messages.append(m)
 
     return {

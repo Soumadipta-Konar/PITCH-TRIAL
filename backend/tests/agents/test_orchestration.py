@@ -277,8 +277,42 @@ def test_domain_aligned_routing_and_phase_filtered_prompt_assembly() -> None:
     ranked = route_investors_for_turn(res.state, personas, max_speakers=2)
     assert ranked[0] == "fin_skeptic"
 
+    # Focused economics turn with predatory enabled must pick fin_skeptic and mute tech_skeptic
+    all_personas = load_investor_personas(root / "config" / "investors", include_predatory=True)
+    open_state = create_session(
+        session_id="sess-econ-focus",
+        founder=FounderProfile(
+            startup_name="FinCo",
+            summary="Lending SaaS",
+            funding_ask_inr=10_000_000,
+            equity_offered_bps=800,
+        ),
+        investors=[p.to_investor_state() for p in all_personas.values()],
+    )
+    focused = route_investors_for_turn(
+        open_state,
+        all_personas,
+        max_speakers=3,
+        founder_message="heres the economics attached",
+    )
+    assert focused[0] == "fin_skeptic"
+    assert "tech_skeptic" not in focused
+
+    defense_state = open_state.model_copy(
+        update={"phase": SessionPhase.FOUNDER_DEFENSE, "round": 2}
+    )
+    defense_routed = route_investors_for_turn(
+        defense_state,
+        all_personas,
+        max_speakers=3,
+        founder_message="Unit economics show CAC is 1200, LTV is 18000, and burn is low.",
+    )
+    assert "fin_skeptic" in defense_routed
+    assert "tech_skeptic" not in defense_routed
+
     msgs = assemble_investor_messages(res.state, personas["fin_skeptic"], "Pitch")
     assert "Policy Criteria: rewards=" in msgs[1]["content"]
+    assert "CONFIDENTIALITY: NEVER name, quote" in msgs[0]["content"]
     assert (
         "Permitted action_type values for phase 'onboarding': request_clarification."
         in msgs[0]["content"]
