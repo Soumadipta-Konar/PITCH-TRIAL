@@ -236,7 +236,7 @@ def test_adaption_provider_wired_first_and_tracks_credit_units() -> None:
         "fin_skeptic", [{"role": "user", "content": "Evaluate C1"}]
     )
     assert meta.provider == "adaption"
-    assert meta.model == "gemma-4-26b-a4b-it"
+    assert meta.model == "deepseek-v4.1-flash-1017"
     assert meta.total_tokens == 180
     assert router.guard.remaining("adaption") == 199
     assert seen_urls[0] == "https://api.prod.adaptionlabs.ai/api/v1/chat/completions"
