@@ -135,8 +135,10 @@ class SessionService:
         self._init_tables()
 
         ev_path = db_path.parent / "evidence.db" if str(db_path) != ":memory:" else ":memory:"
+        qdrant_path = db_path.parent / "qdrant" if str(db_path) != ":memory:" else None
         self.evidence_store = EvidenceStore(
             sqlite_path=ev_path,
+            qdrant_path=qdrant_path,
             enable_qdrant=enable_qdrant,
         )
         self.guard = CreditGuard.from_settings(settings)
