@@ -1,4 +1,9 @@
-import type { DifficultyLevel, RepoAuditResult, SessionSnapshot } from "./types";
+import type {
+  DifficultyLevel,
+  MarketGraphResponse,
+  RepoAuditResult,
+  SessionSnapshot,
+} from "./types";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(
   /\/+$/,
@@ -216,4 +221,19 @@ export async function synthesizeInvestorSpeech(
     used_voice_provider: Boolean(body.used_voice_provider),
     fallback_reason: body.fallback_reason ?? null,
   };
+}
+
+export async function fetchMarketGraph(
+  sessionId: string,
+  token: string,
+  query?: string,
+): Promise<MarketGraphResponse> {
+  const qs = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
+  const res = await fetch(
+    `${API_BASE}/api/sessions/${encodeURIComponent(sessionId)}/market-graph${qs}`,
+    {
+      headers: { "X-Session-Token": token },
+    },
+  );
+  return parseJsonOrThrow<MarketGraphResponse>(res);
 }

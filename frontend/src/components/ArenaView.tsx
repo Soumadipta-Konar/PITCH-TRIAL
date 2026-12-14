@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   buildStreamUrl,
+  fetchMarketGraph,
   fetchVoiceStatus,
   getSession,
   runRepoAudit,
@@ -23,9 +24,11 @@ import {
   type WavRecordingHandle,
 } from "@/lib/speech";
 import {
+  computeImpliedPostMoneyInr,
   formatBps,
   formatInr,
   getNextActionGuidance,
+  type MarketGraphResponse,
   type OfferRecord,
   type RepoAuditResult,
   type SessionSnapshot,
@@ -101,13 +104,19 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
 
   const [message, setMessage] = useState("");
   const [correctClaimId, setCorrectClaimId] = useState("");
-  const [activeTab, setActiveTab] = useState<"offers" | "objections" | "ledger">("offers");
+  const [activeTab, setActiveTab] = useState<"offers" | "objections" | "ledger" | "graph">(
+    "offers",
+  );
   const [counterOfferTarget, setCounterOfferTarget] = useState<OfferRecord | null>(null);
   const [counterAmount, setCounterAmount] = useState(0);
   const [counterEquityBps, setCounterEquityBps] = useState(1000);
   const [uploading, setUploading] = useState(false);
   const [auditingRepo, setAuditingRepo] = useState(false);
   const [repoAuditResult, setRepoAuditResult] = useState<RepoAuditResult | null>(null);
+  const [marketGraph, setMarketGraph] = useState<MarketGraphResponse | null>(null);
+  const [marketGraphQuery, setMarketGraphQuery] = useState("");
+  const [loadingGraph, setLoadingGraph] = useState(false);
+  const [graphError, setGraphError] = useState<string | null>(null);
 
   // Optional voice state (Gnani Studio + browser Web Speech fallback; strictly OFF by default)
   const [gnaniAvailable, setGnaniAvailable] = useState(false);
@@ -485,6 +494,71 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
     }
   }
 
+  async function handleRefreshMarketGraph(customQuery?: string) {
+    if (!token) return;
+    setLoadingGraph(true);
+    setGraphError(null);
+    try {
+      const res = await fetchMarketGraph(sessionId, token, customQuery ?? marketGraphQuery);
+      setMarketGraph(res);
+    } catch (err: unknown) {
+      setGraphError(err instanceof Error ? err.message : "Failed to query Market Graph.");
+    } finally {
+      setLoadingGraph(false);
+    }
+  }
+
+  function handleExportDossier() {
+    if (!session) return;
+    const lines: string[] = [
+      `# PitchTrial Simulation Audit Dossier — ${session.founder.startup_name}`,
+      "",
+      "> **Simulation Disclosure:** All funding asks, equity basis points (bps), valuations, and investor actions below are simulated and not financial advice.",
+      "",
+      `- **Session ID:** \`${session.session_id}\``,
+      `- **Status / Phase:** ${session.status} (${session.phase}) · Round ${session.round}/${session.max_rounds}`,
+      `- **Difficulty:** ${session.difficulty}`,
+      `- **Ask:** ${formatInr(session.founder.funding_ask_inr)} for ${formatBps(session.founder.equity_offered_bps)} (Implied Post-Money: ${formatInr(session.founder.implied_post_money_valuation_inr)})`,
+      "",
+      "## Claims Ledger",
+      ...(session.claims.length
+        ? session.claims.map((c) => `- **${c.id}** [${c.status}]: ${c.statement}`)
+        : ["- None recorded yet."]),
+      "",
+      "## Open & Resolved Objections",
+      ...(session.objections.length
+        ? session.objections.map(
+            (o) => `- **${o.id}** (${o.investor_id} · ${o.severity}/${o.state}): ${o.summary}`,
+          )
+        : ["- None recorded."]),
+      "",
+      "## Simulated Offers",
+      ...(session.offers.length
+        ? session.offers.map(
+            (off) =>
+              `- **${off.id}** [${off.status}] by ${off.investor_ids.join(" + ")}: ${formatInr(off.amount_inr)} for ${formatBps(off.equity_bps)} (Post-Money: ${formatInr(off.implied_post_money_valuation_inr)})`,
+          )
+        : ["- No offers proposed."]),
+    ];
+    if (session.debrief) {
+      lines.push(
+        "",
+        "## Verdict & Debrief",
+        `- **Verdict:** ${session.debrief.verdict_status} — ${session.debrief.verdict_reason}`,
+        `- **Total Equity Committed:** ${formatBps(session.debrief.total_equity_committed_bps)}`,
+      );
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `pitchtrial-${session.session_id}-dossier.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-16 text-sm text-arena-muted">
@@ -572,7 +646,14 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportDossier}
+              className="rounded border border-arena-border px-3.5 py-2 text-xs text-arena-ink hover:border-arena-accent/60 hover:text-arena-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent"
+            >
+              Export Dossier (.md)
+            </button>
             {!isTerminal && (
               <button
                 type="button"
@@ -1008,6 +1089,22 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
             >
               Ledger ({session.claims.length}/{session.evidence.length})
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("graph");
+                if (!marketGraph && !loadingGraph) {
+                  void handleRefreshMarketGraph("");
+                }
+              }}
+              className={`flex-1 px-3 py-3 border-b-2 ${
+                activeTab === "graph"
+                  ? "border-arena-accent text-arena-accent"
+                  : "border-transparent text-arena-muted hover:text-arena-ink"
+              }`}
+            >
+              Graph
+            </button>
           </div>
 
           <div className="p-5 space-y-4 overflow-y-auto max-h-[560px]">
@@ -1113,6 +1210,28 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
                           className="mt-1 w-full rounded border border-arena-border bg-arena-navy px-2.5 py-1.5 font-mono text-xs text-arena-ink"
                         />
                       </label>
+                    </div>
+                    <div
+                      aria-label="Counter Valuation Preview"
+                      className="rounded border border-arena-border/80 bg-arena-navy/70 px-3 py-2 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span className="text-arena-ink">
+                        Preview Post-Money:{" "}
+                        <strong className="text-arena-accent">
+                          {formatInr(computeImpliedPostMoneyInr(counterAmount, counterEquityBps))}
+                        </strong>
+                      </span>
+                      <span
+                        className={
+                          session.total_equity_committed_bps + counterEquityBps > 4900
+                            ? "text-[#f2b8b5]"
+                            : "text-[#98d4b4]"
+                        }
+                      >
+                        {session.total_equity_committed_bps + counterEquityBps > 4900
+                          ? "Exceeds 49% MVP cap"
+                          : `Within 49% cap (${formatBps(counterEquityBps)})`}
+                      </span>
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -1263,6 +1382,103 @@ export function ArenaView({ sessionId }: ArenaViewProps) {
                     ))}
                   </div>
                 </div>
+              </div>
+            )}
+
+            {activeTab === "graph" && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-mono text-xs uppercase text-arena-accent">
+                      Multi-Hop Market Knowledge Graph
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-arena-muted">
+                      Traces competitor → backer → co-investment &amp; precedent chains (Simulated
+                      Fixture).
+                    </p>
+                  </div>
+                  {marketGraph && (
+                    <span className="rounded border border-arena-border px-2 py-0.5 font-mono text-[10px] text-arena-muted">
+                      {marketGraph.node_count} nodes · {marketGraph.edge_count} edges
+                    </span>
+                  )}
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleRefreshMarketGraph(marketGraphQuery);
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={marketGraphQuery}
+                    onChange={(e) => setMarketGraphQuery(e.target.value)}
+                    placeholder="Filter entity, competitor, or sector (e.g. KreditSetu, SwasthyaFlow)…"
+                    className="flex-1 rounded border border-arena-border bg-arena-ground px-3 py-1.5 text-xs text-arena-ink placeholder:text-arena-muted/60 focus:border-arena-accent focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={loadingGraph}
+                    className="rounded border border-arena-accent/70 bg-arena-accent/15 px-3 py-1.5 font-mono text-xs text-arena-accent hover:bg-arena-accent/25 disabled:opacity-50"
+                  >
+                    {loadingGraph ? "Tracing…" : "Trace"}
+                  </button>
+                </form>
+
+                {graphError && (
+                  <p role="alert" className="text-xs text-[#f2b8b5]">
+                    {graphError}
+                  </p>
+                )}
+
+                {loadingGraph && !marketGraph && (
+                  <p className="text-xs text-arena-muted">Tracing multi-hop diligence chains…</p>
+                )}
+
+                {marketGraph && marketGraph.paths.length === 0 && (
+                  <p className="text-xs text-arena-muted">
+                    No multi-hop paths matched this query. Try &ldquo;clinic&rdquo;,
+                    &ldquo;SwasthyaFlow&rdquo;, &ldquo;fintech&rdquo;, or &ldquo;saas&rdquo;.
+                  </p>
+                )}
+
+                {marketGraph &&
+                  marketGraph.paths.map((path) => (
+                    <div
+                      key={path.path_id}
+                      className="rounded-lg border border-arena-border bg-arena-ground p-3.5 text-xs space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                        <span className="rounded border border-sky-400/40 bg-sky-400/10 px-2 py-0.5 text-sky-300 uppercase">
+                          Graph Inference · Simulated Fixture
+                        </span>
+                        <span className="text-arena-muted">{path.evidence_id}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-arena-ink">
+                        {path.nodes.map((node, idx) => (
+                          <span
+                            key={`${path.path_id}-${node.id}-${idx}`}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <span className="rounded border border-arena-border bg-arena-navy px-2 py-0.5">
+                              {node.label}
+                            </span>
+                            {idx < path.relations.length && (
+                              <span className="text-arena-accent">
+                                —{path.relations[idx].replaceAll("_", " ")}→
+                              </span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-xs leading-relaxed text-arena-muted">{path.summary}</p>
+                      <p className="font-mono text-[10px] text-arena-muted/80">
+                        Source: {path.source_reference}
+                      </p>
+                    </div>
+                  ))}
               </div>
             )}
           </div>

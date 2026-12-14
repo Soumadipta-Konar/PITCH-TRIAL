@@ -43,6 +43,7 @@ from pitchtrial.evidence.citations import StoredPassage
 from pitchtrial.evidence.ingest import DocumentChunk
 from pitchtrial.graph import (
     GraphifyAdapter,
+    MarketKnowledgeGraph,
     RepoSecurityError,
     ingest_local_repo_to_quarantine,
 )
@@ -144,6 +145,7 @@ class SessionService:
         self.guard = CreditGuard.from_settings(settings)
         self.router = router or ProviderRouter.from_settings(settings, guard=self.guard)
         self.voice_adapter = GnaniVoiceAdapter.from_settings(settings, guard=self.guard)
+        self.market_graph = MarketKnowledgeGraph()
         sim_cfg = (
             load_simulation_config(settings.pitchtrial_simulation_config_path)
             if settings.pitchtrial_simulation_config_path.exists()
@@ -281,6 +283,30 @@ class SessionService:
         orch = self._get_orchestrator(include_pred)
         return {
             "session": orch.get_public_snapshot(session_id),
+            "mock_mode": self.settings.pitchtrial_offline_mode,
+        }
+
+    def get_market_graph(
+        self, session_id: str, token: str | None, *, query: str | None = None
+    ) -> dict[str, Any]:
+        include_pred = self._verify_owner(session_id, token)
+        orch = self._get_orchestrator(include_pred)
+        snapshot = orch.get_public_snapshot(session_id)
+        founder = snapshot.get("founder", {})
+        claims_text = " ".join(
+            str(c.get("statement", "")) for c in snapshot.get("claims", [])[:5]
+        )
+        default_q = (
+            f"{founder.get('startup_name', '')} {founder.get('summary', '')} {claims_text}"
+        ).strip()
+        effective_q = (query or "").strip() or default_q
+        paths = self.market_graph.query_multi_hop(effective_q, max_hops=3, limit=6)
+        return {
+            "session_id": session_id,
+            "query": effective_q,
+            "paths": [p.to_dict() for p in paths],
+            "node_count": len(self.market_graph.nodes),
+            "edge_count": len(self.market_graph.edges),
             "mock_mode": self.settings.pitchtrial_offline_mode,
         }
 
@@ -527,6 +553,17 @@ def build_session_router(service: SessionService) -> APIRouter:
         client_ip = request.client.host if request.client else "unknown"
         service.rate_limiter.check(f"ip:{client_ip}")
         return service.get_session(session_id, x_session_token)
+
+    @router.get("/sessions/{session_id}/market-graph")
+    def get_market_graph_route(
+        session_id: str,
+        request: Request,
+        q: str | None = Query(default=None, max_length=300),
+        x_session_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        client_ip = request.client.host if request.client else "unknown"
+        service.rate_limiter.check(f"ip:{client_ip}")
+        return service.get_market_graph(session_id, x_session_token, query=q)
 
     @router.post("/sessions/{session_id}/turns")
     def run_turn_route(

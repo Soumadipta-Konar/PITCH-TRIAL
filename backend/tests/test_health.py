@@ -17,6 +17,14 @@ def test_health_endpoint(client: TestClient) -> None:
     assert body["simulation"] is True
 
 
+def test_root_and_head_probes_return_200_for_keepalive_cron(client: TestClient) -> None:
+    for path in ("/", "/health", "/ready"):
+        get_res = client.get(path)
+        head_res = client.head(path)
+        assert get_res.status_code == 200
+        assert head_res.status_code == 200
+
+
 def test_ready_endpoint(client: TestClient) -> None:
     response = client.get("/ready")
     assert response.status_code == 200

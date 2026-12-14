@@ -63,6 +63,7 @@ from pitchtrial.evidence import (
     extract_claims_from_text,
     validate_citations,
 )
+from pitchtrial.graph.market_graph import MarketKnowledgeGraph
 from pitchtrial.llm.router import ProviderRouter
 from pitchtrial.llm.schemas import (
     ChallengeClaimAction,
@@ -239,6 +240,7 @@ class ArenaOrchestrator:
     ) -> None:
         self.router = router
         self.evidence_store = evidence_store
+        self.market_graph = MarketKnowledgeGraph()
         self.sim_config = simulation_config or SimulationConfig()
         self.personas = load_investor_personas(
             personas_dir, include_predatory=include_predatory
@@ -605,7 +607,7 @@ class ArenaOrchestrator:
         calls_used = 0
         snippets: list[dict[str, str]] = []
 
-        # Pre-surface founder-uploaded session evidence so investors immediately read attached docs.
+        # Pre-surface founder-uploaded session evidence & Market Graph multi-hop intel.
         if state.evidence:
             query_txt = f"{gstate['founder_message']} {' '.join(persona.priority_domains)}".strip()
             session_hits = self.evidence_store.search(
@@ -625,6 +627,24 @@ class ArenaOrchestrator:
                 }
                 for p in session_hits
             ]
+
+        if iid == "market_detective":
+            mg_query = (
+                f"{state.founder.startup_name} {state.founder.summary} {gstate['founder_message']}"
+            ).strip()
+            mg_paths = self.market_graph.query_multi_hop(mg_query, max_hops=3, limit=2)
+            if mg_paths:
+                self.evidence_store.add_chunks(
+                    [gp.to_chunk(scope_id="curated_global") for gp in mg_paths]
+                )
+                for gp in mg_paths:
+                    snippets.append(
+                        {
+                            "id": gp.evidence_id,
+                            "source": f"Market Graph Inference ({' -> '.join(gp.node_labels)})",
+                            "text": gp.summary,
+                        }
+                    )
 
         messages = assemble_investor_messages(
             state,
@@ -651,6 +671,23 @@ class ArenaOrchestrator:
                 }
                 for p in hits
             ]
+            mg_paths = self.market_graph.query_multi_hop(env.action.query, max_hops=3, limit=2)
+            if mg_paths:
+                self.evidence_store.add_chunks(
+                    [gp.to_chunk(scope_id="curated_global") for gp in mg_paths]
+                )
+                existing_ids = {s["id"] for s in snippets}
+                for gp in mg_paths:
+                    if gp.evidence_id not in existing_ids:
+                        snippets.append(
+                            {
+                                "id": gp.evidence_id,
+                                "source": (
+                                    f"Market Graph Inference ({' -> '.join(gp.node_labels)})"
+                                ),
+                                "text": gp.summary,
+                            }
+                        )
             followup_msgs = assemble_investor_messages(
                 state,
                 persona,

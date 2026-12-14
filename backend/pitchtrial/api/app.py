@@ -70,7 +70,16 @@ def create_app(
     app.state.session_service = session_service
     app.include_router(build_session_router(session_service))
 
-    @app.get("/health")
+    @app.api_route("/", methods=["GET", "HEAD"])
+    def root() -> dict[str, object]:
+        return {
+            "status": "ok",
+            "service": "pitchtrial-backend",
+            "health": "/health",
+            "simulation": True,
+        }
+
+    @app.api_route("/health", methods=["GET", "HEAD"])
     def health() -> dict[str, object]:
         return {
             "status": "ok",
@@ -79,7 +88,7 @@ def create_app(
             "simulation": True,
         }
 
-    @app.get("/ready")
+    @app.api_route("/ready", methods=["GET", "HEAD"])
     def ready() -> dict[str, object]:
         db_dir: Path = cfg.pitchtrial_sqlite_path.parent
         db_dir.mkdir(parents=True, exist_ok=True)

@@ -176,6 +176,38 @@ export interface RepoAuditResult {
   session: SessionSnapshot;
 }
 
+export interface MarketGraphNodeRef {
+  id: string;
+  label: string;
+}
+
+export interface MarketGraphPath {
+  path_id: string;
+  evidence_id: string;
+  score: number;
+  nodes: MarketGraphNodeRef[];
+  relations: string[];
+  summary: string;
+  source_reference: string;
+  reliability_class: string;
+}
+
+export interface MarketGraphResponse {
+  session_id: string;
+  query: string;
+  paths: MarketGraphPath[];
+  node_count: number;
+  edge_count: number;
+  mock_mode: boolean;
+}
+
+export function computeImpliedPostMoneyInr(amountInr: number, equityBps: number): number {
+  if (!Number.isFinite(amountInr) || !Number.isFinite(equityBps) || amountInr <= 0 || equityBps <= 0) {
+    return 0;
+  }
+  return Math.floor((Math.trunc(amountInr) * 10_000) / Math.trunc(equityBps));
+}
+
 export function formatInr(amountInr: number): string {
   if (amountInr >= 10_000_000) {
     return `₹${(amountInr / 10_000_000).toFixed(2)} Cr`;
